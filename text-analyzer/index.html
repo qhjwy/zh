@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en" class="dictionary-document">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>文本分析</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text x=%2250%25%22 y=%2250%25%22 dominant-baseline=%22central%22 text-anchor=%22middle%22 font-family=%22system-ui,sans-serif%22 font-weight=%22bold%22 font-size=%2260%22 fill=%22%23d35400%22>zh</text></svg>">
+  <link rel="stylesheet" href="../css/style.css?v=81">
+  <script src="../js/pinyin.js?v=2" defer></script>
+  <script src="../lists/vocabulary-page-shell.js?v=9" defer></script>
+  <script src="../lists/vocabulary-list-ui.js?v=6" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="../js/user-word-state.js?v=3" defer></script>
+  <script src="../lists/known-words-export.js?v=3" defer></script>
+  <script src="text-analyzer.js?v=13" defer></script>
+</head>
+<body class="dictionary-page text-analyzer-page" data-page="text-analyzer"
+      data-root-href="../"
+      data-profile-image="../images/profile.jpg"
+      data-hsk-source="../data/hsk.json?v=6"
+      data-zimu-source="../data/zimu.json?v=1"
+      data-cedict-source="../data/cedict.json?v=4"
+      data-word-mapping-source="../data/word_mapping.csv?v=1"
+      data-stopwords-source="stopwords.txt?v=1"
+      data-custom-stopwords-source="stopwords_custom.txt?v=1"
+      data-supabase-url="https://ipavwfvtxrqipmedsbjf.supabase.co"
+      data-supabase-key="sb_publishable_d0CsN33Th0l4qs0_hWa5bA__YggSPaz">
+  <div id="vocabulary-page-header"></div>
+  <div id="vocabulary-page-account"></div>
+  <main class="text-analyzer-view" aria-label="文本分析">
+    <p>粘贴中文文本或歌词，选择要标色的词表，然后点击“确定”。识别时会保留单字词。</p>
+    <div class="text-analyzer-post-analysis-actions">
+      <button id="text-analyzer-redo" class="sentence-button" type="button" hidden>重新输入</button>
+      <button id="text-analyzer-filter-toggle" class="sentence-button" type="button"
+              aria-controls="text-analyzer-filter-panel" aria-expanded="false" hidden>显示筛选</button>
+    </div>
+    <div id="text-analyzer-filter-panel" hidden>
+      <div class="text-analyzer-filters">
+        <div class="text-analyzer-filter-group" role="group" aria-labelledby="color-mode-label">
+          <span class="text-analyzer-filter-title" id="color-mode-label">标色词表</span>
+          <div class="text-analyzer-segmented" role="radiogroup" aria-labelledby="color-mode-label">
+            <label class="text-analyzer-segment">
+              <input type="radio" name="color-mode" value="zimu" checked>
+              <span>字幕分类</span>
+            </label>
+            <label class="text-analyzer-segment">
+              <input type="radio" name="color-mode" value="hsk">
+              <span>HSK 级别</span>
+            </label>
+          </div>
+        </div>
+        <div class="text-analyzer-filter-group" role="group" aria-labelledby="known-color-label">
+          <span class="text-analyzer-filter-title" id="known-color-label">已认识词</span>
+          <div class="text-analyzer-segmented" role="radiogroup" aria-labelledby="known-color-label">
+            <label class="text-analyzer-segment">
+              <input type="radio" name="known-color-mode" value="plain" checked>
+              <span>不标色</span>
+            </label>
+            <label class="text-analyzer-segment">
+              <input type="radio" name="known-color-mode" value="color">
+              <span>标色</span>
+            </label>
+          </div>
+        </div>
+      </div>
+      <div id="text-analyzer-zimu-legend" class="text-analyzer-color-legend" role="list" aria-label="字幕分类颜色说明">
+        <span class="text-analyzer-color-tag hsk-level zipf-essential" role="listitem">核心</span>
+        <span class="text-analyzer-color-tag hsk-level hsk4" role="listitem">高频</span>
+        <span class="text-analyzer-color-tag hsk-level hsk6" role="listitem">常用</span>
+        <span class="text-analyzer-color-tag hsk-level hsk5" role="listitem">中级</span>
+        <span class="text-analyzer-color-tag hsk-level hsk1" role="listitem">高级</span>
+        <span class="text-analyzer-color-tag hsk-level hsk7-9" role="listitem">生僻</span>
+      </div>
+      <div id="text-analyzer-hsk-legend" class="text-analyzer-color-legend" role="list" aria-label="HSK 级别颜色说明" hidden>
+        <span class="text-analyzer-color-tag hsk-level hsk1" role="listitem">HSK1</span>
+        <span class="text-analyzer-color-tag hsk-level hsk2" role="listitem">HSK2</span>
+        <span class="text-analyzer-color-tag hsk-level hsk3" role="listitem">HSK3</span>
+        <span class="text-analyzer-color-tag hsk-level hsk4" role="listitem">HSK4</span>
+        <span class="text-analyzer-color-tag hsk-level hsk5" role="listitem">HSK5</span>
+        <span class="text-analyzer-color-tag hsk-level hsk6" role="listitem">HSK6</span>
+        <span class="text-analyzer-color-tag hsk-level hsk7-9" role="listitem">HSK7-9</span>
+      </div>
+    </div>
+    <div id="text-analyzer-editor">
+      <textarea id="text-analyzer-text" rows="4" aria-label="中文文本" placeholder="在此粘贴中文文本……"></textarea>
+      <button id="text-analyzer-analyze" class="sentence-button" type="button" disabled>确定</button>
+    </div>
+    <div id="text-analyzer-status" class="text-analyzer-status" role="status" aria-live="polite" hidden></div>
+    <div id="text-analyzer-results" class="text-analyzer-results"></div>
+    <section id="text-analyzer-word-list" class="text-analyzer-word-list" aria-labelledby="text-analyzer-word-list-title" hidden>
+      <h3 id="text-analyzer-word-list-title">标记词汇</h3>
+      <p>按字幕分数从高到低排列；没有字幕分数的词排在最后。</p>
+      <div id="text-analyzer-word-rows"></div>
+    </section>
+  </main>
+</body>
+</html>

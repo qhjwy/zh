@@ -52,6 +52,8 @@ function parseKnownWordsMapping(csv) {
   return words;
 }
 
+window.parseWordMappingCsv = parseKnownWordsMapping;
+
 function encodeCsvCell(value) {
   const text = String(value);
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;

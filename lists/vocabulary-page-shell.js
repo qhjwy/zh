@@ -1,19 +1,15 @@
 "use strict";
 
 const LIST_PAGES = [
-  { id: "frequency", label: "词频", href: "lists/frequency/" },
-  { id: "hsk", label: "HSK", href: "lists/hsk/" },
+  { id: "saved", label: "收藏", href: "lists/saved/" },
+  { id: "text-analyzer", label: "文本分析", href: "text-analyzer/" },
   { id: "zimu", label: "字幕", href: "lists/zimu/" },
-  { id: "boya", label: "博雅", href: "lists/boya/" },
-  { id: "saved", label: "收藏", href: "lists/saved/" }
+  { id: "hsk", label: "HSK", href: "lists/hsk/" },
+  { id: "boya", label: "博雅", href: "lists/boya/" }
 ];
 const PAGE_VIEWS = {
   frequency: [{ id: "list", label: "清单" }, { id: "progress", label: "进度" }],
-  hsk: [
-    { id: "list", label: "清单" },
-    { id: "progress", label: "进度" },
-    { id: "music", label: "音乐" }
-  ],
+  hsk: [{ id: "list", label: "清单" }, { id: "progress", label: "进度" }],
   zimu: [{ id: "list", label: "清单" }, { id: "progress", label: "进度" }]
 };
 

@@ -154,14 +154,6 @@ function startVocabularyPage() {
   const frequencyProgressRows = document.querySelector("#frequency-progress-rows");
   const listSearch = document.querySelector("#vocabulary-list-search");
   const listSearchClear = document.querySelector("#vocabulary-list-search-clear");
-  const musicView = document.querySelector("#hsk-music-view");
-  const musicLink = document.querySelector('.list-view-nav a[href="#music"]');
-  const musicEditor = document.querySelector("#music-editor");
-  const musicText = document.querySelector("#music-text");
-  const musicAnalyze = document.querySelector("#music-analyze");
-  const musicRedo = document.querySelector("#music-redo");
-  const musicStatus = document.querySelector("#music-status");
-  const musicResults = document.querySelector("#music-results");
   const viewLinks = document.querySelectorAll(".list-view-nav a");
   const unknownFilter = document.querySelector("#unknown-filter");
   const savedFilter = document.querySelector("#saved-filter");
@@ -197,19 +189,10 @@ function startVocabularyPage() {
   let hskReady = page !== "hsk";
   let remoteFlagsReady = false;
   let authGeneration = 0;
-  let hskWordTrie = null;
-  let cedictWordTrie = null;
   let cedictDefinitionsById = null;
   let cedictLoadPromise = null;
   let cedictWordIds = null;
   let cedictWordIdsLoadPromise = null;
-  let musicRequested = window.location.hash === "#music";
-  let activeMusicWord = null;
-  const musicDefinitionPopover = document.createElement("div");
-  musicDefinitionPopover.className = "music-definition-popover";
-  musicDefinitionPopover.setAttribute("role", "tooltip");
-  musicDefinitionPopover.hidden = true;
-  document.body.append(musicDefinitionPopover);
   const requestedPage = Number(new URLSearchParams(window.location.search).get("page"));
   let currentPage = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
   document.body.classList.toggle("hide-pinyin", !pinyinToggle.checked);
@@ -261,15 +244,13 @@ function startVocabularyPage() {
   });
 
   function setHskView(view) {
-    if (!listView || !progressView || !musicView) return;
+    if (!listView || !progressView) return;
     const showProgress = view === "progress";
-    const showMusic = view === "music";
-    listView.hidden = showProgress || showMusic;
-    hskFilters.hidden = showProgress || showMusic;
-    status.hidden = showProgress || showMusic;
+    listView.hidden = showProgress;
+    hskFilters.hidden = showProgress;
+    status.hidden = showProgress;
     progressView.hidden = !showProgress;
-    musicView.hidden = !showMusic;
-    if (listSearchTools) listSearchTools.hidden = showProgress || showMusic;
+    if (listSearchTools) listSearchTools.hidden = showProgress;
     for (const link of viewLinks) {
       if (link.hash === `#${view}`) {
         link.setAttribute("aria-current", "page");
@@ -481,54 +462,6 @@ function startVocabularyPage() {
     });
   });
 
-  function buildHskWordTrie() {
-    const root = { children: new Map(), entries: [] };
-    for (const entry of entries) {
-      for (const variant of entry.variants) {
-        const characters = [...variant];
-        if (!characters.some((character) => /\p{Script=Han}/u.test(character))) continue;
-        let node = root;
-        for (const character of characters) {
-          if (!node.children.has(character)) {
-            node.children.set(character, { children: new Map(), entries: [] });
-          }
-          node = node.children.get(character);
-        }
-        node.entries.push(entry);
-      }
-    }
-    return root;
-  }
-
-  function buildCedictWordTrie(records) {
-    const root = { children: new Map(), entries: [] };
-    for (const record of records) {
-      const definitions = String(record.Definitions ?? "")
-        .replace(/^\/|\/$/g, "")
-        .split("/")
-        .filter(Boolean);
-      if (!definitions.length) continue;
-
-      const entry = { pinyin: String(record.Pinyin ?? ""), definitions };
-      for (const variant of new Set([
-        String(record.Word ?? ""),
-        String(record.Traditional ?? "")
-      ])) {
-        const characters = [...variant];
-        if (!characters.some((character) => /\p{Script=Han}/u.test(character))) continue;
-        let node = root;
-        for (const character of characters) {
-          if (!node.children.has(character)) {
-            node.children.set(character, { children: new Map(), entries: [] });
-          }
-          node = node.children.get(character);
-        }
-        node.entries.push(entry);
-      }
-    }
-    return root;
-  }
-
   function buildCedictDefinitionsById(records) {
     const definitionsById = new Map();
     for (const record of records) {
@@ -555,31 +488,18 @@ function startVocabularyPage() {
   }
 
   function loadCedict() {
-    if (cedictDefinitionsById && (!musicRequested || cedictWordTrie)) {
-      return Promise.resolve();
-    }
+    if (cedictDefinitionsById) return Promise.resolve();
     if (cedictLoadPromise) return cedictLoadPromise;
 
-    if (musicRequested) {
-      musicAnalyze.disabled = true;
-      musicStatus.textContent = "正在加载词典释义…";
-    }
     const source = document.body.dataset.cedictSource;
     cedictLoadPromise = fetchJsonResource(source)
       .then((records) => {
         if (!Array.isArray(records)) throw new Error("CEDICT 数据格式无效。");
         cedictDefinitionsById = buildCedictDefinitionsById(records);
-        if (musicRequested) {
-          cedictWordTrie = buildCedictWordTrie(records);
-          musicAnalyze.disabled = false;
-          musicStatus.textContent = "粘贴歌词或中文文本，然后点击“确定”识别词语。";
-        }
       })
       .catch((error) => {
         cedictLoadPromise = null;
-        if (musicStatus) {
-          musicStatus.textContent = `无法加载词典释义：${error.message}`;
-        }
+        console.error("Could not load CEDICT definitions:", error);
       });
     return cedictLoadPromise;
   }
@@ -612,190 +532,6 @@ function startVocabularyPage() {
       });
     return cedictWordIdsLoadPromise;
   }
-
-  function showMusicDefinition(word, anchor) {
-    if (activeMusicWord) activeMusicWord.setAttribute("aria-expanded", "false");
-    if (activeMusicWord === anchor && !musicDefinitionPopover.hidden) {
-      musicDefinitionPopover.hidden = true;
-      activeMusicWord = null;
-      return;
-    }
-
-    activeMusicWord = anchor;
-    anchor.setAttribute("aria-expanded", "true");
-    musicDefinitionPopover.replaceChildren();
-    if (word.pinyin.length) {
-      const pinyin = document.createElement("span");
-      pinyin.className = "pinyin";
-      pinyin.textContent = `[${word.pinyin.map((value) => (
-        window.convertPinyin(value.replace(/([1-5])(?=[a-züv:])/gi, "$1 "))
-      )).join(" / ")}]`;
-      musicDefinitionPopover.append(pinyin, " ");
-    }
-    const definitions = document.createElement("span");
-    definitions.textContent = word.definitions.length
-      ? word.definitions.join("；")
-      : "暂无释义。";
-    musicDefinitionPopover.append(definitions);
-    musicDefinitionPopover.hidden = false;
-    const bounds = anchor.getBoundingClientRect();
-    const viewBounds = musicView.getBoundingClientRect();
-    musicDefinitionPopover.style.maxWidth = `${Math.max(0, Math.min(
-      352,
-      viewBounds.width - 16
-    ))}px`;
-    const popoverBounds = musicDefinitionPopover.getBoundingClientRect();
-    const minLeft = viewBounds.left + 8 + popoverBounds.width / 2;
-    const maxLeft = viewBounds.right - 8 - popoverBounds.width / 2;
-    const left = Math.min(
-      Math.max(minLeft, bounds.left + bounds.width / 2),
-      maxLeft
-    );
-    musicDefinitionPopover.style.left = `${left}px`;
-    const showAbove = bounds.top - 8 >= popoverBounds.height + 8;
-    const top = showAbove
-      ? Math.min(bounds.top - 8, window.innerHeight - 8)
-      : Math.min(
-        Math.max(8, bounds.bottom + 8),
-        window.innerHeight - popoverBounds.height - 8
-      );
-    musicDefinitionPopover.style.top = `${top}px`;
-    musicDefinitionPopover.style.transform = showAbove
-      ? "translate(-50%, -100%)"
-      : "translate(-50%, 0)";
-  }
-
-  function analyzeMusicText(text) {
-    const characters = [...text];
-    const fragment = document.createDocumentFragment();
-    for (let index = 0; index < characters.length;) {
-      if (!/\p{Script=Han}/u.test(characters[index])) {
-        const start = index;
-        while (index < characters.length && !/\p{Script=Han}/u.test(characters[index])) {
-          index += 1;
-        }
-        fragment.append(document.createTextNode(characters.slice(start, index).join("")));
-        continue;
-      }
-
-      let hskNode = hskWordTrie;
-      let cedictNode = cedictWordTrie;
-      let hskEntries = null;
-      let hskEnd = index;
-      let cedictEntries = null;
-      let cedictEnd = index;
-      for (let cursor = index; cursor < characters.length; cursor += 1) {
-        hskNode = hskNode?.children.get(characters[cursor]) ?? null;
-        cedictNode = cedictNode?.children.get(characters[cursor]) ?? null;
-        if (!hskNode && !cedictNode) break;
-        if (hskNode?.entries.length) {
-          hskEntries = hskNode.entries;
-          hskEnd = cursor + 1;
-        }
-        if (cedictNode?.entries.length) {
-          cedictEntries = cedictNode.entries;
-          cedictEnd = cursor + 1;
-        }
-      }
-
-      const useHsk = hskEntries && hskEnd >= cedictEnd;
-      const matchEntries = useHsk ? hskEntries : cedictEntries;
-      const end = useHsk ? hskEnd : cedictEntries ? cedictEnd : index + 1;
-      const word = characters.slice(index, end).join("");
-      const matchingCedictEntries = cedictEnd === end ? cedictEntries : null;
-      const unknownEntries = useHsk
-        ? matchEntries.filter((entry) => !entry.known && entry.levels.length > 0)
-        : [];
-      const hskDefinitions = [...new Set(unknownEntries.flatMap((entry) => entry.definitions))];
-      const definitions = useHsk && hskDefinitions.length
-        ? hskDefinitions
-        : [...new Set((matchingCedictEntries ?? matchEntries ?? []).flatMap((entry) => entry.definitions))];
-      const pinyinEntries = matchingCedictEntries ?? (useHsk ? unknownEntries : matchEntries ?? []);
-      const pinyin = [...new Set(pinyinEntries.map((entry) => entry.pinyin).filter(Boolean))];
-      if (useHsk && !unknownEntries.length || !matchEntries) {
-        fragment.append(document.createTextNode(word));
-      } else {
-        const highlight = document.createElement("mark");
-        if (unknownEntries.length) {
-          const levels = unknownEntries.flatMap((entry) => entry.levels);
-          const level = levels.includes(7) || levels.includes(8) || levels.includes(9)
-            ? "7-9"
-            : Math.min(...levels);
-          highlight.className = `music-unknown-word hsk${level}`;
-        } else {
-          highlight.className = "music-unknown-word";
-        }
-        highlight.textContent = word;
-        highlight.setAttribute("aria-expanded", "false");
-        highlight.setAttribute("aria-label", `${word}：点击查看释义`);
-        highlight.setAttribute("role", "button");
-        highlight.tabIndex = 0;
-
-        function toggleDefinition() {
-          showMusicDefinition({ pinyin, definitions }, highlight);
-        }
-        highlight.addEventListener("click", toggleDefinition);
-        highlight.addEventListener("keydown", (event) => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            toggleDefinition();
-          }
-        });
-        fragment.append(highlight);
-      }
-      index = end;
-    }
-    return fragment;
-  }
-
-  if (musicAnalyze && musicText && musicResults && musicEditor && musicRedo) {
-    musicAnalyze.addEventListener("click", () => {
-      musicResults.replaceChildren(analyzeMusicText(musicText.value));
-      musicStatus.textContent = "";
-      musicEditor.hidden = true;
-      musicRedo.hidden = false;
-    });
-    musicRedo.addEventListener("click", () => {
-      musicEditor.hidden = false;
-      musicResults.replaceChildren();
-      musicRedo.hidden = true;
-      musicText.focus();
-    });
-  }
-  musicLink?.addEventListener("click", () => {
-    musicRequested = true;
-    if (entries.length && !cedictWordTrie) loadCedict();
-  });
-  document.addEventListener("click", (event) => {
-    if (
-      activeMusicWord
-      && event.target !== activeMusicWord
-      && !musicDefinitionPopover.contains(event.target)
-    ) {
-      activeMusicWord.setAttribute("aria-expanded", "false");
-      activeMusicWord = null;
-      musicDefinitionPopover.hidden = true;
-    }
-  });
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && activeMusicWord) {
-      activeMusicWord.setAttribute("aria-expanded", "false");
-      activeMusicWord = null;
-      musicDefinitionPopover.hidden = true;
-    }
-  });
-  window.addEventListener("scroll", () => {
-    if (!activeMusicWord) return;
-    activeMusicWord.setAttribute("aria-expanded", "false");
-    activeMusicWord = null;
-    musicDefinitionPopover.hidden = true;
-  }, true);
-  window.addEventListener("resize", () => {
-    if (!activeMusicWord) return;
-    activeMusicWord.setAttribute("aria-expanded", "false");
-    activeMusicWord = null;
-    musicDefinitionPopover.hidden = true;
-  });
 
   function renderHskProgress() {
     if (!progressRows) return;
@@ -1136,13 +872,15 @@ function startVocabularyPage() {
           "aria-label",
           `${expanded ? "隐藏" : "显示"}${entry.word}的拼音和释义`
         );
-        if (!expanded || !isRankedList || cedictDefinitionsById) return;
+        if (!expanded || !isRankedList) return;
 
-        word.disabled = true;
-        try {
-          await loadCedict();
-        } finally {
-          word.disabled = false;
+        if (!cedictDefinitionsById) {
+          word.disabled = true;
+          try {
+            await loadCedict();
+          } finally {
+            word.disabled = false;
+          }
         }
 
         entry.definitions = cedictDefinitionsById?.get(entry.wId) ?? [];
@@ -1297,23 +1035,16 @@ function startVocabularyPage() {
     }
     window.addEventListener("popstate", () => {
       if (page === "hsk") {
-        const view = ["#progress", "#music"].includes(window.location.hash)
-          ? window.location.hash.slice(1)
-          : "list";
+        const view = window.location.hash === "#progress" ? "progress" : "list";
         setHskView(view);
-        musicRequested = view === "music";
-        if (musicRequested && entries.length && !cedictWordTrie) loadCedict();
       } else {
         const view = window.location.hash === "#progress" ? "progress" : "list";
         setFrequencyView(view);
       }
     });
     if (page === "hsk") {
-      const view = ["#progress", "#music"].includes(window.location.hash)
-        ? window.location.hash.slice(1)
-        : "list";
+      const view = window.location.hash === "#progress" ? "progress" : "list";
       setHskView(view);
-      musicRequested = view === "music";
     } else {
       setFrequencyView(window.location.hash === "#progress" ? "progress" : "list");
     }
@@ -1410,13 +1141,6 @@ function startVocabularyPage() {
       renderBoyaWeekFilters();
       renderProgress();
       if (page === "hsk") {
-        hskWordTrie = buildHskWordTrie();
-        if (musicRequested) {
-          loadCedict();
-        } else {
-          musicStatus.textContent = "进入音乐页面后加载词典释义…";
-        }
-        renderProgress();
         if (authSessionReady) await updateAuthSession(activeSession);
         else render();
         loadCedict().then(() => {
@@ -1448,7 +1172,6 @@ function startVocabularyPage() {
       status.classList.add("error");
       if (page === "hsk") {
         hskReady = true;
-        musicStatus.textContent = `无法加载 HSK 词表：${message}`;
         window.history.replaceState(null, "", "#list");
         setHskView("list");
       }

@@ -379,7 +379,7 @@ worker.addEventListener("message", (event) => {
   if (message.type === "ready") {
     ready = true;
     renderTagFilters(message.tags);
-    readyStatus = `已加载 ${message.entryCount.toLocaleString()} 条词条。${message.hskCount.toLocaleString()} 条词条与 HSK 词汇及读音匹配（${message.hskPercentage}%）。`;
+    readyStatus = `已加载 ${message.entryCount.toLocaleString()} 条词条。`;
     statusElement.textContent = readyStatus;
     runSearch(lastQuery);
   } else if (message.type === "results") {
