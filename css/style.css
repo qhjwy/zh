@@ -532,6 +532,8 @@ th:last-child {
 
 .music-results {
   margin-top: 1rem;
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", "楷体", serif;
+  font-size: 1.5rem;
   line-height: 1.8;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -819,6 +821,16 @@ th:last-child {
   gap: 0.4rem;
 }
 
+.entry-actions-divider {
+  margin: 0 0.15rem;
+  color: #aaa;
+  font-size: 0.85rem;
+}
+
+.saved-sort-row {
+  flex-basis: 100%;
+}
+
 .level-filters {
   display: flex;
   flex-wrap: wrap;
@@ -924,38 +936,75 @@ th:last-child {
   outline-offset: 2px;
 }
 
-.ranked-list-search {
-  width: min(100%, 16rem);
+.list-search-tools {
+  display: flex;
+  width: min(100%, 22rem);
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
   margin-top: 0.35rem;
 }
 
-.ranked-list-search[hidden] {
+.list-search-tools.has-search {
+  justify-content: space-between;
+}
+
+.list-search-tools[hidden] {
   display: none;
 }
 
-.ranked-list-search input {
+.vocabulary-list-search {
+  width: auto;
+  min-width: 0;
+  flex: 1 1 auto;
+  margin: 0;
+}
+
+.vocabulary-list-search[hidden] {
+  display: none;
+}
+
+.selection-mode-toggle {
+  min-height: 30px;
+  flex: 0 0 auto;
+  padding: 0.2rem 0.7rem;
+  border: 1px solid #ccc;
+  border-radius: 1rem;
+  background: #f0f0f0;
+  color: #555;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.selection-mode-toggle[aria-pressed="true"] {
+  border-color: #d35400;
+  background: #fff4ec;
+  color: #a84200;
+}
+
+.vocabulary-list-search input {
   width: 100%;
   min-height: 30px;
   padding: 0.2rem 0.45rem 0.2rem 1.9rem;
   border: 1px solid #ccc;
-  border-radius: 6px;
+  border-radius: 1rem;
   font: inherit;
   font-size: 0.75rem;
 }
 
-.ranked-list-search .clear-btn {
+.vocabulary-list-search .clear-btn {
   width: 24px;
   height: 24px;
   font-size: 11px;
   cursor: pointer;
 }
 
-.ranked-list-search .clear-btn::before {
+.vocabulary-list-search .clear-btn::before {
   width: 18px;
   height: 18px;
 }
 
-.ranked-list-search .clear-btn.has-text {
+.vocabulary-list-search .clear-btn.has-text {
   font-size: 10px;
 }
 
@@ -1022,7 +1071,7 @@ th:last-child {
 }
 
 .entry.is-selected .vocabulary-entry-heading {
-  padding-left: 1.65rem;
+  color: var(--red);
 }
 
 .vocabulary-list-page .word-select {
@@ -1054,25 +1103,37 @@ th:last-child {
 .selection-indicator {
   position: absolute;
   top: 50%;
-  left: 0;
-  width: 1.25rem;
+  left: -1.55rem;
+  display: none;
+  width: 1.2rem;
+  min-height: 0;
+  height: 1.2rem;
+  padding: 0;
+  place-items: center;
+  border: 1px solid #aaa;
+  border-radius: 50%;
+  background: #fff;
   color: var(--red);
-  font: 700 0.9rem/1 system-ui, sans-serif;
-  opacity: 0;
+  font: 700 0.75rem/1 system-ui, sans-serif;
   text-align: center;
   transform: translateY(-50%);
-  transition: opacity 120ms ease;
 }
 
-.entry.is-selected .selection-indicator {
-  cursor: pointer;
+.selection-mode .selection-indicator {
+  display: grid;
 }
 
-.entry.is-selected .selection-indicator {
-  opacity: 1;
+.selection-mode .entry {
+  padding-left: 1.75rem;
+  transition: padding-left 160ms ease;
 }
 
-.entry.is-selected .word-select {
+.selection-mode .selection-indicator[aria-pressed="true"] {
+  border-color: var(--red);
+  background: #fff4ec;
+}
+
+.selection-mode .entry.is-selected .word-select {
   color: var(--red);
 }
 
@@ -1094,10 +1155,17 @@ th:last-child {
 }
 
 .known-entry {
-  padding: 0.2rem 0.45rem;
-  border-radius: 1rem;
-  font-size: 0.72rem;
-  line-height: 1.2;
+  display: grid;
+  width: 1.75rem;
+  height: 1.75rem;
+  min-height: 0;
+  flex: 0 0 auto;
+  padding: 0;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .known-entry.is-known {
@@ -1158,13 +1226,19 @@ th:last-child {
 
 .dictionary-page:not(.vocabulary-list-page) .entry {
   position: relative;
-  padding-right: 2.5rem;
+  padding-right: 4.5rem;
 }
 
-.dictionary-save-button {
+.dictionary-entry-actions {
   position: absolute;
   top: 0.8rem;
   right: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.dictionary-save-button {
   display: grid;
   width: 2rem;
   height: 2rem;
@@ -1342,17 +1416,13 @@ th:last-child {
   min-height: 2.8rem;
 }
 
-.only-pinyin .selection-indicator {
-  display: none;
-}
-
 .vocabulary-list-page .entry {
   position: relative;
-  padding-right: 18rem;
+  padding-right: 13rem;
 }
 
 .vocabulary-list-page[data-page="boya"] .entry {
-  padding-right: 12rem;
+  padding-right: 13rem;
 }
 
 .vocabulary-list-page[data-page="boya"] .vocabulary-entry-heading {
@@ -1722,8 +1792,17 @@ th:last-child {
   flex: 1 1 auto;
 }
 
-.saved-word-entry .frequency-entry-tags {
+.saved-word-metadata {
+  display: flex;
   flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}
+
+.saved-word-metadata .frequency-entry-tags {
+  flex: 0 1 auto;
+  margin: 0.4rem 0 0.35rem;
 }
 
 .saved-word-entry .sentence-helper {
@@ -1752,6 +1831,14 @@ th:last-child {
   .vocabulary-list-page .entry,
   .vocabulary-list-page[data-page="boya"] .entry {
     padding-right: 0;
+  }
+
+  .selection-mode .entry {
+    padding-left: 1.75rem;
+  }
+
+  .list-search-tools {
+    width: 100%;
   }
 
   .vocabulary-list-page .entry-actions {

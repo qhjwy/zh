@@ -10,6 +10,12 @@ const HIDDEN_CEDICT_TAGS = new Set([
   "regional",
   "variant"
 ]);
+const PAGE_CONFIG = {
+  hsk: { ranked: false, userState: true, knownFilter: "toggle" },
+  frequency: { ranked: true, userState: true, knownFilter: "status", hskMembership: true, progress: true },
+  zimu: { ranked: true, userState: true, knownFilter: "status", hskMembership: true, progress: true },
+  boya: { ranked: false, userState: true, knownFilter: "toggle", chapterFilter: true }
+};
 
 function getLevelInfo(record, page) {
   if (page === "dictionary" || page === "frequency" || page === "zimu") {
@@ -45,10 +51,11 @@ function normalizeRecord(record, page, userWordState) {
   const initialKnown = Boolean(record.known ?? record["学会"] === "x");
   const levelInfo = getLevelInfo(record, page);
   const rawProbability = String(record.Probability ?? record.probability ?? "");
-  const probability = page === "zimu" ? Number(rawProbability) : null;
+  const probability = page === "zimu" && rawProbability ? Number(rawProbability) : null;
   if (
     page === "zimu"
-    && (!rawProbability || !Number.isFinite(probability) || probability < 0 || probability > 1)
+    && rawProbability
+    && (!Number.isFinite(probability) || probability < 0 || probability > 1)
   ) {
     throw new Error(`Invalid zimu probability for ${word}: ${rawProbability}`);
   }
@@ -85,15 +92,21 @@ function normalizeRecord(record, page, userWordState) {
 
 function startVocabularyPage() {
   const page = document.body.dataset.page;
+  const pageConfig = PAGE_CONFIG[page] ?? {};
   const {
     copyText,
+    fetchJsonResource,
+    bindListSearch,
+    bindLoginLink,
+    createSelectionToolbar,
+    bindSelectionModeToggle,
     createKnownToggle,
     createSavedToggle,
     createCopyButton,
     createSentenceAction,
     renderListPagination
   } = window.vocabularyListUi;
-  const isRankedList = page === "frequency" || page === "zimu";
+  const isRankedList = pageConfig.ranked === true;
   const source = document.body.dataset.source;
   const entriesElement = document.querySelector("#vocabulary-entries");
   const status = document.querySelector("#status");
@@ -109,9 +122,8 @@ function startVocabularyPage() {
   const progressRows = document.querySelector("#hsk-progress-rows");
   const frequencyProgressView = document.querySelector("#frequency-progress-view");
   const frequencyProgressRows = document.querySelector("#frequency-progress-rows");
-  const rankedListSearchContainer = document.querySelector("#ranked-list-search-container");
-  const rankedListSearch = document.querySelector("#ranked-list-search");
-  const rankedListSearchClear = document.querySelector("#ranked-list-search-clear");
+  const listSearch = document.querySelector("#vocabulary-list-search");
+  const listSearchClear = document.querySelector("#vocabulary-list-search-clear");
   const musicView = document.querySelector("#hsk-music-view");
   const musicLink = document.querySelector('.list-view-nav a[href="#music"]');
   const musicEditor = document.querySelector("#music-editor");
@@ -130,36 +142,24 @@ function startVocabularyPage() {
   const chapterFilter = document.querySelector("#chapter-filter");
   const hskMembershipFilter = document.querySelector("#hsk-membership-filter");
   const knownStatusFilter = document.querySelector("#known-status-filter");
+  const selectionModeToggle = document.querySelector("#selection-mode-toggle");
+  const listSearchTools = document.querySelector(".list-search-tools");
 
   const selectedIds = new Set();
+  let selectionMode = false;
   const knownThisSession = new Set();
   const supabaseClient = USER_STATE_PAGES.has(page) && window.supabase
     ? window.supabase.createClient(document.body.dataset.supabaseUrl, document.body.dataset.supabaseKey)
     : null;
   const userWordState = window.createUserWordState?.(supabaseClient);
   window.bindKnownWordsExport?.(supabaseClient);
-  const selectionToolbar = document.createElement("div");
-  selectionToolbar.className = "selection-toolbar";
-  selectionToolbar.setAttribute("role", "toolbar");
-  selectionToolbar.setAttribute("aria-label", "所选词语操作");
-  selectionToolbar.hidden = true;
-  const selectionCount = document.createElement("span");
-  selectionCount.className = "selection-count";
-  const copyWordsButton = document.createElement("button");
-  copyWordsButton.className = "selection-action";
-  copyWordsButton.type = "button";
-  copyWordsButton.textContent = "复制词语";
-  const copyPromptsButton = document.createElement("button");
-  copyPromptsButton.className = "selection-action";
-  copyPromptsButton.type = "button";
-  copyPromptsButton.textContent = "复制AI提示";
-  const selectionStatus = document.createElement("span");
-  selectionStatus.className = "selection-status";
-  selectionStatus.setAttribute("role", "status");
-  selectionToolbar.append(selectionCount, copyWordsButton, copyPromptsButton, selectionStatus);
-  if (page !== "boya") {
-    document.body.append(selectionToolbar);
-  }
+  const {
+    toolbar: selectionToolbar,
+    count: selectionCount,
+    copyWords: copyWordsButton,
+    copyPrompts: copyPromptsButton,
+    status: selectionStatus
+  } = createSelectionToolbar();
 
   let entries = [];
   let activeSession = null;
@@ -184,13 +184,7 @@ function startVocabularyPage() {
   let currentPage = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
   document.body.classList.toggle("hide-pinyin", !pinyinToggle.checked);
 
-  accountLink?.addEventListener("click", (event) => {
-    event.preventDefault();
-    const returnTo = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-    const loginUrl = new URL(accountLink.href);
-    loginUrl.searchParams.set("return", returnTo);
-    window.location.assign(loginUrl);
-  });
+  bindLoginLink(accountLink);
 
   function updateSelectionToolbar() {
     const selectedCount = selectedIds.size;
@@ -199,6 +193,18 @@ function startVocabularyPage() {
     selectionCount.textContent = `已选 ${selectedCount} 个`;
     selectionStatus.textContent = "";
   }
+
+  bindSelectionModeToggle({
+    toggle: selectionModeToggle,
+    onChange: (active) => {
+      selectionMode = active;
+      if (!selectionMode) {
+        selectedIds.clear();
+        updateSelectionToolbar();
+      }
+      render();
+    }
+  });
 
   async function copySelection(makeText, successMessage) {
     const selected = entries.filter((entry) => selectedIds.has(entry.id));
@@ -233,6 +239,7 @@ function startVocabularyPage() {
     status.hidden = showProgress || showMusic;
     progressView.hidden = !showProgress;
     musicView.hidden = !showMusic;
+    if (listSearchTools) listSearchTools.hidden = showProgress || showMusic;
     for (const link of viewLinks) {
       if (link.hash === `#${view}`) {
         link.setAttribute("aria-current", "page");
@@ -249,7 +256,7 @@ function startVocabularyPage() {
     document.querySelector(".frequency-filters").hidden = showProgress;
     status.hidden = showProgress;
     pagination.hidden = showProgress;
-    if (rankedListSearchContainer) rankedListSearchContainer.hidden = showProgress;
+    if (listSearchTools) listSearchTools.hidden = showProgress;
     frequencyProgressView.hidden = !showProgress;
     for (const link of viewLinks) {
       if (link.hash === `#${view}`) {
@@ -296,6 +303,9 @@ function startVocabularyPage() {
   }
 
   async function updateAuthSession(session) {
+    const previousUserId = activeSession?.user?.id ?? null;
+    const nextUserId = session?.user?.id ?? null;
+    if (previousUserId !== nextUserId) knownThisSession.clear();
     activeSession = session;
     authSessionReady = true;
     const generation = ++authGeneration;
@@ -372,7 +382,7 @@ function startVocabularyPage() {
       || button.disabled
     ) return;
     const nextValue = !userWordState.get(entry.wId)[field];
-    if ((page === "frequency" || page === "zimu") && field === "known") {
+    if ((page === "hsk" || isRankedList) && field === "known") {
       if (nextValue) {
         knownThisSession.add(entry.id);
       } else {
@@ -392,7 +402,7 @@ function startVocabularyPage() {
       status.textContent = `${nextValue ? "Marked" : "Unmarked"} ${entry.word} ${field}.`;
       setAuthStatus(`Saved ${entry.word} ${field} status.`);
     } catch (error) {
-      if ((page === "frequency" || page === "zimu") && field === "known") {
+      if ((page === "hsk" || isRankedList) && field === "known") {
         knownThisSession.delete(entry.id);
       }
       render();
@@ -540,11 +550,7 @@ function startVocabularyPage() {
       musicStatus.textContent = "正在加载词典释义…";
     }
     const source = document.body.dataset.cedictSource;
-    cedictLoadPromise = fetch(source)
-      .then((response) => {
-        if (!response.ok) throw new Error(`无法加载 CEDICT（${response.status}）。`);
-        return response.json();
-      })
+    cedictLoadPromise = fetchJsonResource(source)
       .then((records) => {
         if (!Array.isArray(records)) throw new Error("CEDICT 数据格式无效。");
         cedictDefinitionsById = buildCedictDefinitionsById(records);
@@ -572,13 +578,7 @@ function startVocabularyPage() {
       return Promise.reject(new Error("The CEDICT word ID source is not configured."));
     }
 
-    cedictWordIdsLoadPromise = fetch(source)
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error(`Could not load CEDICT word IDs (HTTP ${response.status}).`);
-        }
-        return response.json();
-      })
+    cedictWordIdsLoadPromise = fetchJsonResource(source)
       .then((wordIds) => {
         if (!Array.isArray(wordIds) || wordIds.some((wordId) =>
           typeof wordId !== "string" || !wordId
@@ -624,14 +624,28 @@ function startVocabularyPage() {
     musicDefinitionPopover.append(definitions);
     musicDefinitionPopover.hidden = false;
     const bounds = anchor.getBoundingClientRect();
+    const viewBounds = musicView.getBoundingClientRect();
+    musicDefinitionPopover.style.maxWidth = `${Math.max(0, Math.min(
+      352,
+      viewBounds.width - 16
+    ))}px`;
     const popoverBounds = musicDefinitionPopover.getBoundingClientRect();
+    const minLeft = viewBounds.left + 8 + popoverBounds.width / 2;
+    const maxLeft = viewBounds.right - 8 - popoverBounds.width / 2;
     const left = Math.min(
-      Math.max(popoverBounds.width / 2 + 8, bounds.left + bounds.width / 2),
-      window.innerWidth - popoverBounds.width / 2 - 8
+      Math.max(minLeft, bounds.left + bounds.width / 2),
+      maxLeft
     );
     musicDefinitionPopover.style.left = `${left}px`;
-    musicDefinitionPopover.style.top = `${Math.max(8, bounds.top - 8)}px`;
-    musicDefinitionPopover.style.transform = bounds.top - 8 >= popoverBounds.height
+    const showAbove = bounds.top - 8 >= popoverBounds.height + 8;
+    const top = showAbove
+      ? Math.min(bounds.top - 8, window.innerHeight - 8)
+      : Math.min(
+        Math.max(8, bounds.bottom + 8),
+        window.innerHeight - popoverBounds.height - 8
+      );
+    musicDefinitionPopover.style.top = `${top}px`;
+    musicDefinitionPopover.style.transform = showAbove
       ? "translate(-50%, -100%)"
       : "translate(-50%, 0)";
   }
@@ -875,11 +889,7 @@ function startVocabularyPage() {
       throw new Error("The HSK data source is not configured for this frequency list.");
     }
 
-    const response = await fetch(hskSource);
-    if (!response.ok) {
-      throw new Error(`Could not load ${hskSource} (HTTP ${response.status}).`);
-    }
-    const records = await response.json();
+    const records = await fetchJsonResource(hskSource);
     if (!Array.isArray(records)) {
       throw new Error(`Expected ${hskSource} to contain a JSON array.`);
     }
@@ -944,12 +954,10 @@ function startVocabularyPage() {
     const hskMembership = page === "frequency" || page === "zimu"
       ? hskMembershipFilter?.value ?? "all"
       : "all";
-    const query = page === "frequency" || page === "zimu"
-      ? rankedListSearch?.value.trim().toLocaleLowerCase() ?? ""
-      : "";
+    const query = listSearch?.value.trim().toLocaleLowerCase() ?? "";
 
     const matches = entries.filter((entry) => {
-      const keepKnownThisSession = (page === "frequency" || page === "zimu")
+      const keepKnownThisSession = (page === "hsk" || isRankedList)
         && showUnknown
         && knownThisSession.has(entry.id);
       if (
@@ -972,6 +980,10 @@ function startVocabularyPage() {
         const searchableText = [
           entry.word,
           entry.pinyin,
+          entry.meaning,
+          ...entry.definitions,
+          entry.levelLabel,
+          entry.week,
           entry.frequency,
           entry.probability === null ? "" : `${Math.round(entry.probability * 100)}%`,
           ...entry.hskLevels
@@ -1033,31 +1045,28 @@ function startVocabularyPage() {
 
     for (const entry of visible) {
       const item = document.createElement("article");
-      item.className = `entry${page !== "boya" && selectedIds.has(entry.id) ? " is-selected" : ""}${page === "boya" && entry.saved ? " is-marked" : ""}`;
+      item.className = `entry${selectedIds.has(entry.id) ? " is-selected" : ""}`;
 
       const heading = document.createElement("div");
       heading.className = "vocabulary-entry-heading";
-      const selectionIndicator = document.createElement("span");
+      const selectionIndicator = document.createElement("button");
       selectionIndicator.className = "selection-indicator";
-      selectionIndicator.setAttribute("aria-hidden", "true");
+      selectionIndicator.type = "button";
+      selectionIndicator.setAttribute(
+        "aria-label",
+        `${selectedIds.has(entry.id) ? "取消选择" : "选择"}${entry.word}`
+      );
+      selectionIndicator.setAttribute("aria-pressed", String(selectedIds.has(entry.id)));
       selectionIndicator.textContent = selectedIds.has(entry.id) ? "✓" : "";
       const word = document.createElement("button");
       word.className = "word word-select";
       word.textContent = entry.word;
       word.type = "button";
-      const isBoya = page === "boya";
-      word.setAttribute("aria-pressed", String(isBoya ? entry.saved : selectedIds.has(entry.id)));
-      word.setAttribute("aria-label", isBoya
-        ? `${entry.saved ? "取消标记" : "标记"}${entry.word}`
-        : `选择${entry.word}`);
-      if (isBoya) {
-        word.disabled = !remoteFlagsReady || !activeSession || !entry.wId;
-      }
-      word.addEventListener("click", () => {
-        if (isBoya) {
-          updateWordFlag(entry, "saved", word);
-          return;
-        }
+      word.setAttribute("aria-expanded", "false");
+      word.setAttribute("aria-label", `显示${entry.word}的拼音和释义`);
+      word.disabled = isRankedList && Boolean(cedictWordIds) && !cedictWordIds.has(entry.wId);
+      if (isRankedList) word.dataset.cedictWordId = entry.wId;
+      selectionIndicator.addEventListener("click", () => {
         const selected = selectedIds.has(entry.id);
         if (selected) {
           selectedIds.delete(entry.id);
@@ -1066,31 +1075,49 @@ function startVocabularyPage() {
         }
         item.classList.toggle("is-selected", !selected);
         selectionIndicator.textContent = selected ? "" : "✓";
-        word.setAttribute("aria-pressed", String(!selected));
+        selectionIndicator.setAttribute("aria-pressed", String(!selected));
+        selectionIndicator.setAttribute(
+          "aria-label",
+          `${selected ? "选择" : "取消选择"}${entry.word}`
+        );
         updateSelectionToolbar();
       });
-      if (!isBoya) {
-        heading.addEventListener("click", (event) => {
-          if (
-            !selectedIds.has(entry.id)
-            || event.target === word
-            || event.clientX >= word.getBoundingClientRect().left
-          ) {
-            return;
-          }
+      word.addEventListener("click", async () => {
+        const expanded = item.classList.toggle("is-expanded");
+        word.setAttribute("aria-expanded", String(expanded));
+        word.setAttribute(
+          "aria-label",
+          `${expanded ? "隐藏" : "显示"}${entry.word}的拼音和释义`
+        );
+        if (!expanded || !isRankedList || cedictDefinitionsById) return;
 
-          selectedIds.delete(entry.id);
-          item.classList.remove("is-selected");
-          selectionIndicator.textContent = "";
-          word.setAttribute("aria-pressed", "false");
-          updateSelectionToolbar();
-        });
-      }
-      if (page === "boya") {
-        heading.append(word);
-      } else {
-        heading.append(selectionIndicator, word);
-      }
+        word.disabled = true;
+        try {
+          await loadCedict();
+        } finally {
+          word.disabled = false;
+        }
+
+        entry.definitions = cedictDefinitionsById?.get(entry.wId) ?? [];
+        const meaning = item.querySelector(".defs") ?? document.createElement("div");
+        meaning.className = "defs";
+        meaning.replaceChildren();
+        if (entry.definitions.length) {
+          for (const definition of entry.definitions) {
+            const chip = document.createElement("span");
+            chip.textContent = definition;
+            meaning.append(chip, " ");
+          }
+        } else {
+          const message = document.createElement("span");
+          message.textContent = cedictDefinitionsById
+            ? "暂无释义"
+            : "释义加载失败，请稍后重试。";
+          meaning.append(message);
+        }
+        if (!meaning.isConnected) item.insertBefore(meaning, entryActions);
+      });
+      heading.append(selectionIndicator, word);
 
       if (entry.pinyin) {
         const pinyin = document.createElement("span");
@@ -1111,6 +1138,7 @@ function startVocabularyPage() {
           ? `Boya ${entry.levelLabel.replace(/^Boya\s*/i, "")}${entry.chapter ? ` · ${entry.chapter}` : ""}`
           : "Unassigned";
       const frequencyTags = isRankedList ? document.createElement("div") : null;
+      if (!frequencyTags) heading.append(level);
       if (frequencyTags) {
         frequencyTags.className = "frequency-entry-tags";
         frequencyTags.append(level);
@@ -1143,33 +1171,26 @@ function startVocabularyPage() {
 
       const entryActions = document.createElement("div");
       entryActions.className = "entry-actions";
-      if (!frequencyTags) entryActions.append(level);
-      let frequencySavedToggle = null;
+      let stateKnownToggle = null;
+      let stateSavedToggle = null;
       if (USER_STATE_PAGES.has(page)) {
-        if (!isBoya) {
-          const knownToggle = createKnownToggle({
-            word: entry.word,
-            known: entry.known,
-            disabled: !remoteFlagsReady || !activeSession || !entry.wId,
-            onToggle: () => {
-            updateWordFlag(entry, "known", knownToggle);
-            }
-          });
-          entryActions.append(knownToggle);
-        }
+        stateKnownToggle = createKnownToggle({
+          word: entry.word,
+          known: entry.known,
+          disabled: !remoteFlagsReady || !activeSession || !entry.wId,
+          onToggle: () => {
+            updateWordFlag(entry, "known", stateKnownToggle);
+          }
+        });
 
         const savedToggle = createSavedToggle({
           word: entry.word,
           saved: entry.saved,
           disabled: !remoteFlagsReady || !activeSession || !entry.wId,
-          useIcon: isRankedList,
+          useIcon: true,
           onToggle: () => updateWordFlag(entry, "saved", savedToggle)
         });
-        if (isRankedList) {
-          frequencySavedToggle = savedToggle;
-        } else {
-          entryActions.append(savedToggle);
-        }
+        stateSavedToggle = savedToggle;
       }
 
       const individualCopyButton = createCopyButton(entry.word);
@@ -1179,56 +1200,14 @@ function startVocabularyPage() {
       const { button: sentenceButton, helper: sentenceHelper } = sentenceAction;
       entryActions.append(sentenceButton);
 
-      if (page === "hsk" || isRankedList) {
-        const detailButton = document.createElement("button");
-        detailButton.className = "sentence-button";
-        detailButton.type = "button";
-        detailButton.textContent = "详情";
-        if (isRankedList) {
-          detailButton.dataset.cedictWordId = entry.wId;
-          detailButton.disabled = !cedictWordIds?.has(entry.wId);
-        }
-        detailButton.setAttribute("aria-expanded", "false");
-        detailButton.setAttribute("aria-label", `显示${entry.word}的拼音和释义`);
-        detailButton.addEventListener("click", async () => {
-          const expanded = item.classList.toggle("is-expanded");
-          detailButton.textContent = expanded ? "收起" : "详情";
-          detailButton.setAttribute("aria-expanded", String(expanded));
-          detailButton.setAttribute(
-            "aria-label",
-            `${expanded ? "隐藏" : "显示"}${entry.word}的拼音和释义`
-          );
-          if (!expanded || !isRankedList) return;
-
-          if (!cedictDefinitionsById) {
-            detailButton.disabled = true;
-            await loadCedict();
-            detailButton.disabled = false;
-          }
-
-          entry.definitions = cedictDefinitionsById?.get(entry.wId) ?? [];
-          const meaning = item.querySelector(".defs") ?? document.createElement("div");
-          meaning.className = "defs";
-          meaning.replaceChildren();
-          if (entry.definitions.length) {
-            for (const definition of entry.definitions) {
-              const chip = document.createElement("span");
-              chip.textContent = definition;
-              meaning.append(chip, " ");
-            }
-          } else {
-            const message = document.createElement("span");
-            message.textContent = cedictDefinitionsById
-              ? "暂无释义"
-              : "释义加载失败，请稍后重试。";
-            meaning.append(message);
-          }
-          if (!meaning.isConnected) item.insertBefore(meaning, entryActions);
-        });
-        entryActions.append(detailButton);
-      }
-      if (frequencySavedToggle) {
-        entryActions.append(frequencySavedToggle);
+      if (stateSavedToggle) {
+        const divider = document.createElement("span");
+        divider.className = "entry-actions-divider";
+        divider.setAttribute("aria-hidden", "true");
+        divider.textContent = "|";
+        entryActions.append(divider);
+        entryActions.append(stateKnownToggle);
+        entryActions.append(stateSavedToggle);
       }
       item.insertBefore(entryActions, item.querySelector(".defs"));
       item.append(sentenceHelper);
@@ -1242,7 +1221,6 @@ function startVocabularyPage() {
       total: matches.length,
       getPageUrl,
       onPageChange: (nextPage) => {
-        if (nextPage !== currentPage) knownThisSession.clear();
         currentPage = nextPage;
         writePageUrl("pushState");
         render();
@@ -1295,7 +1273,6 @@ function startVocabularyPage() {
   window.addEventListener("popstate", () => {
     const pageFromUrl = Number(new URLSearchParams(window.location.search).get("page"));
     const nextPage = Number.isSafeInteger(pageFromUrl) && pageFromUrl > 0 ? pageFromUrl : 1;
-    if (nextPage !== currentPage) knownThisSession.clear();
     currentPage = nextPage;
     render();
   });
@@ -1320,19 +1297,10 @@ function startVocabularyPage() {
   }
   knownStatusFilter?.addEventListener("change", resetAndRender);
   hskMembershipFilter?.addEventListener("change", resetAndRender);
-  rankedListSearch?.addEventListener("input", () => {
-    const hasText = rankedListSearch.value.length > 0;
-    rankedListSearchClear.textContent = hasText ? "✕" : "→";
-    rankedListSearchClear.classList.toggle("has-text", hasText);
-    resetAndRender();
-  });
-  rankedListSearchClear?.addEventListener("click", () => {
-    if (!rankedListSearch) return;
-    rankedListSearch.value = "";
-    rankedListSearchClear.textContent = "→";
-    rankedListSearchClear.classList.remove("has-text");
-    resetAndRender();
-    rankedListSearch.focus();
+  bindListSearch({
+    input: listSearch,
+    clearButton: listSearchClear,
+    onChange: resetAndRender
   });
   if (levelFilter) {
     levelFilter.addEventListener("click", (event) => {
@@ -1380,9 +1348,7 @@ function startVocabularyPage() {
         entriesElement.replaceChildren();
         status.textContent = "Waiting for HSK data…";
       }
-      const response = await fetch(source);
-      if (!response.ok) throw new Error(`Could not load ${source} (HTTP ${response.status}).`);
-      const data = await response.json();
+      const data = await fetchJsonResource(source);
       if (!Array.isArray(data)) {
         throw new Error(`Expected ${source} to contain a JSON array.`);
       }

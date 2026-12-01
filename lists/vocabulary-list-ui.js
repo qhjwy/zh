@@ -1,5 +1,113 @@
 "use strict";
 
+const resourceTextCache = new Map();
+const resourceJsonCache = new Map();
+
+function fetchTextResource(source) {
+  if (!resourceTextCache.has(source)) {
+    resourceTextCache.set(source, fetch(source).then((response) => {
+      if (!response.ok) {
+        throw new Error(`Could not load ${source} (HTTP ${response.status}).`);
+      }
+      return response.text();
+    }).catch((error) => {
+      resourceTextCache.delete(source);
+      throw error;
+    }));
+  }
+  return resourceTextCache.get(source);
+}
+
+function fetchJsonResource(source) {
+  if (!resourceJsonCache.has(source)) {
+    resourceJsonCache.set(source, fetch(source).then((response) => {
+      if (!response.ok) {
+        throw new Error(`Could not load ${source} (HTTP ${response.status}).`);
+      }
+      return response.json();
+    }).catch((error) => {
+      resourceJsonCache.delete(source);
+      throw error;
+    }));
+  }
+  return resourceJsonCache.get(source);
+}
+
+function bindListSearch({ input, clearButton, onChange, debounceMs = 150 }) {
+  if (!input) return;
+  let debounceTimer = null;
+
+  const updateClearButton = () => {
+    if (!clearButton) return;
+    const hasText = input.value.length > 0;
+    clearButton.textContent = hasText ? "✕" : "→";
+    clearButton.classList.toggle("has-text", hasText);
+  };
+
+  input.addEventListener("input", () => {
+    updateClearButton();
+    window.clearTimeout(debounceTimer);
+    debounceTimer = window.setTimeout(onChange, debounceMs);
+  });
+  clearButton?.addEventListener("click", () => {
+    input.value = "";
+    updateClearButton();
+    window.clearTimeout(debounceTimer);
+    onChange();
+    input.focus();
+  });
+  updateClearButton();
+}
+
+function bindLoginLink(link) {
+  link?.addEventListener("click", (event) => {
+    event.preventDefault();
+    const returnTo = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    const loginUrl = new URL(link.href);
+    loginUrl.searchParams.set("return", returnTo);
+    window.location.assign(loginUrl);
+  });
+}
+
+function createSelectionToolbar() {
+  const toolbar = document.createElement("div");
+  toolbar.className = "selection-toolbar";
+  toolbar.setAttribute("role", "toolbar");
+  toolbar.setAttribute("aria-label", "所选词语操作");
+  toolbar.hidden = true;
+  const count = document.createElement("span");
+  count.className = "selection-count";
+  const copyWords = document.createElement("button");
+  copyWords.className = "selection-action";
+  copyWords.type = "button";
+  copyWords.textContent = "复制词语";
+  const copyPrompts = document.createElement("button");
+  copyPrompts.className = "selection-action";
+  copyPrompts.type = "button";
+  copyPrompts.textContent = "复制AI提示";
+  const status = document.createElement("span");
+  status.className = "selection-status";
+  status.setAttribute("role", "status");
+  toolbar.append(count, copyWords, copyPrompts, status);
+  document.body.append(toolbar);
+  return { toolbar, count, copyWords, copyPrompts, status };
+}
+
+function bindSelectionModeToggle({ toggle, onChange }) {
+  if (!toggle) return;
+  toggle.addEventListener("click", () => {
+    const active = toggle.getAttribute("aria-pressed") !== "true";
+    toggle.setAttribute("aria-pressed", String(active));
+    toggle.textContent = active ? "完成" : "选择";
+    toggle.setAttribute(
+      "aria-label",
+      active ? "退出选择模式" : "选择词语"
+    );
+    document.body.classList.toggle("selection-mode", active);
+    onChange(active);
+  });
+}
+
 async function copyText(text) {
   try {
     await navigator.clipboard.writeText(text);
@@ -26,9 +134,10 @@ function createKnownToggle({ word, known, disabled, onToggle }) {
   const button = document.createElement("button");
   button.className = `known-entry flag-toggle${known ? " is-known" : " is-unknown"}`;
   button.type = "button";
-  button.textContent = known ? "Known" : "Unknown";
+  button.textContent = known ? "✓" : "?";
   button.setAttribute("aria-pressed", String(known));
   button.setAttribute("aria-label", `Mark ${word} ${known ? "unknown" : "known"}`);
+  button.title = known ? "已认识" : "不认识";
   button.disabled = disabled;
   button.addEventListener("click", onToggle);
   return button;
@@ -197,6 +306,12 @@ function createSentenceAction(word, supabaseClient) {
 
 window.vocabularyListUi = {
   copyText,
+  fetchTextResource,
+  fetchJsonResource,
+  bindListSearch,
+  bindLoginLink,
+  createSelectionToolbar,
+  bindSelectionModeToggle,
   createKnownToggle,
   createSavedToggle,
   createCopyButton,

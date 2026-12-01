@@ -5,11 +5,7 @@ let hskLevels = new Map();
 let hskRanks = new Map();
 let boyaRanks = new Map();
 let frequencyRanks = new Map();
-
-const DAILY_TOKEN_COUNT = 17000;
-const FREQUENCY_VOCABULARY_SIZE = 50000;
-const EULER_MASCHERONI = 0.5772156649015329;
-const FREQUENCY_NORMALIZER = Math.log(FREQUENCY_VOCABULARY_SIZE) + EULER_MASCHERONI;
+let adjustedZipfByKey = new Map();
 const PINYIN_TONE_MARKS = {
   ā: "a1", á: "a2", ǎ: "a3", à: "a4",
   ē: "e1", é: "e2", ě: "e3", è: "e4",
@@ -19,11 +15,6 @@ const PINYIN_TONE_MARKS = {
   ǖ: "v1", ǘ: "v2", ǚ: "v3", ǜ: "v4",
   ń: "n2", ň: "n3", ǹ: "n4", ḿ: "m2"
 };
-
-function estimateDailyProbability(rank) {
-  const lambda = DAILY_TOKEN_COUNT / (rank * FREQUENCY_NORMALIZER);
-  return -Math.expm1(-lambda);
-}
 
 function normalizePinyin(value, preserveCase = false) {
   let pinyin = String(value ?? "").normalize("NFC");
@@ -145,6 +136,14 @@ function search(query, hiddenTags) {
     const secondWord = second.simplified;
     const firstKey = entryKey(firstWord, first.pinyin);
     const secondKey = entryKey(secondWord, second.pinyin);
+    const firstZipf = adjustedZipfByKey.get(firstKey)?.score;
+    const secondZipf = adjustedZipfByKey.get(secondKey)?.score;
+    if (firstZipf !== undefined || secondZipf !== undefined) {
+      if (firstZipf === undefined) return 1;
+      if (secondZipf === undefined) return -1;
+      if (firstZipf !== secondZipf) return secondZipf - firstZipf;
+    }
+
     const firstFrequency = frequencyRanks.get(firstKey);
     const secondFrequency = frequencyRanks.get(secondKey);
     if (firstFrequency !== undefined || secondFrequency !== undefined) {
@@ -166,24 +165,25 @@ function search(query, hiddenTags) {
   return {
     count: matches.length,
     entries: matches.slice(0, 100).map((entry) => {
-      const frequencyRank = frequencyRanks.get(entryKey(entry.simplified, entry.pinyin));
+      const key = entryKey(entry.simplified, entry.pinyin);
+      const zipfData = adjustedZipfByKey.get(key);
       return {
         ...entry,
         hskLevels: levelsFor(entry),
-        frequencyProbability: frequencyRank === undefined
-          ? null
-          : estimateDailyProbability(frequencyRank)
+        adjustedZipf: zipfData?.score ?? null,
+        category: zipfData?.category ?? ""
       };
     })
   };
 }
 
 async function loadDictionary() {
-  const [dictionaryResponse, hskResponse, boyaResponse, frequencyResponse] = await Promise.all([
+  const [dictionaryResponse, hskResponse, boyaResponse, frequencyResponse, zimuResponse] = await Promise.all([
     fetch("../data/cedict.json?v=4"),
     fetch("../data/hsk.json?v=6"),
     fetch("../data/boya.json?v=3"),
-    fetch("../data/frequency.json?v=4")
+    fetch("../data/frequency.json?v=4"),
+    fetch("../data/zimu.json?v=4")
   ]);
   if (!dictionaryResponse.ok) {
     throw new Error(`Could not load cedict.json (HTTP ${dictionaryResponse.status}).`);
@@ -197,15 +197,19 @@ async function loadDictionary() {
   if (!frequencyResponse.ok) {
     throw new Error(`Could not load frequency.json (HTTP ${frequencyResponse.status}).`);
   }
+  if (!zimuResponse.ok) {
+    throw new Error(`Could not load zimu.json (HTTP ${zimuResponse.status}).`);
+  }
 
-  const [rawDictionary, rawHsk, rawBoya, rawFrequency] = await Promise.all([
+  const [rawDictionary, rawHsk, rawBoya, rawFrequency, rawZimu] = await Promise.all([
     dictionaryResponse.json(),
     hskResponse.json(),
     boyaResponse.json(),
-    frequencyResponse.json()
+    frequencyResponse.json(),
+    zimuResponse.json()
   ]);
-  if (![rawDictionary, rawHsk, rawBoya, rawFrequency].every(Array.isArray)) {
-    throw new Error("Dictionary, HSK, Boya, and frequency data must be JSON arrays.");
+  if (![rawDictionary, rawHsk, rawBoya, rawFrequency, rawZimu].every(Array.isArray)) {
+    throw new Error("Dictionary, HSK, Boya, frequency, and zimu data must be JSON arrays.");
   }
 
   const hskMap = new Map();
@@ -245,6 +249,27 @@ async function loadDictionary() {
     }
   }
   frequencyRanks = frequencyMap;
+
+  const adjustedZipfMap = new Map();
+  for (const record of rawZimu) {
+    const word = String(record.word ?? record.Word ?? "");
+    const key = entryKey(word, record.pinyin ?? record.Pinyin);
+    const rawScore = String(record.AdjustedZipf ?? record.adjustedZipf ?? "").trim();
+    if (!key || !rawScore) continue;
+    const score = Number(rawScore);
+    if (!Number.isFinite(score)) {
+      throw new Error(`Invalid adjusted Zipf score for ${word}: ${rawScore}`);
+    }
+    const category = String(record.Category ?? record.category ?? "");
+    if (!category) {
+      throw new Error(`Missing category for adjusted Zipf score of ${word}.`);
+    }
+    const existing = adjustedZipfMap.get(key);
+    if (!existing || score > existing.score) {
+      adjustedZipfMap.set(key, { score, category });
+    }
+  }
+  adjustedZipfByKey = adjustedZipfMap;
 
   dictionary = rawDictionary.map((record) => {
     const parsed = parseClassifiers(parseDefinitions(record.meaning ?? record.Meaning ?? record.Definitions));

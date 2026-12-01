@@ -1,6 +1,9 @@
 import csv
 import json
+import math
+import os
 from pathlib import Path
+import sys
 
 
 ROOT_DIR = Path(__file__).resolve().parents[3]
@@ -101,6 +104,10 @@ def add_word_ids(source_filename, source_id_column, json_filename):
             for key, value in record.items()
             if key not in {"w_id", source_id_column, "Word", "Pinyin"}
         )
+        if json_filename == "zimu.json":
+            ordered_record["AdjustedZipf"], ordered_record["Category"] = (
+                adjusted_zipf_columns(ordered_record)
+            )
         records[row_number - 1] = ordered_record
 
     with json_path.open("w", encoding="utf-8") as output_file:
@@ -111,6 +118,50 @@ def add_word_ids(source_filename, source_id_column, json_filename):
         f"Applied generated w_id and normalized Pinyin to {len(records)} "
         f"records in '{json_path}'."
     )
+
+
+def adjusted_zipf_columns(record):
+    """Derive the rounded adjusted Zipf score and its frequency category."""
+    frequency_value = str(record.get("Frequency", "")).strip()
+    probability_value = str(record.get("Probability", "")).strip()
+    if not frequency_value or not probability_value:
+        return "", ""
+
+    try:
+        frequency = float(frequency_value)
+        probability = float(probability_value)
+    except ValueError as error:
+        raise ValueError(
+            f"Invalid zimu Frequency or Probability: "
+            f"{frequency_value!r}, {probability_value!r}."
+        ) from error
+    if not math.isfinite(frequency) or not math.isfinite(probability):
+        raise ValueError(
+            f"Invalid zimu Frequency or Probability: "
+            f"{frequency_value!r}, {probability_value!r}."
+        )
+    if frequency <= 0 or probability <= 0:
+        return "", ""
+
+    score = round(
+        7.943 - math.log10(frequency) + math.log10(probability),
+        3
+    )
+    if score >= 7:
+        category = "Core"
+    elif score >= 6:
+        category = "Essential"
+    elif score >= 5:
+        category = "High"
+    elif score >= 4:
+        category = "Common"
+    elif score >= 3:
+        category = "Intermediate"
+    elif score >= 2:
+        category = "Advanced"
+    else:
+        category = "Rare"
+    return f"{score:.3f}", category
 
 
 def write_cedict_word_ids():
@@ -141,4 +192,8 @@ def main():
 
 
 if __name__ == "__main__":
+    if os.environ.get("PIPELINE_BUILD") != "1":
+        print("⚠️  WARNING: Do not run this script directly.")
+        print("👉 Please run 'python data/build.py' to build the data.")
+        sys.exit(1)
     main()

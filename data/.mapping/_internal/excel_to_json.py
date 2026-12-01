@@ -2,6 +2,7 @@ import argparse
 import json
 import os
 import re
+import sys
 
 # --- Configuration ---
 ROOT_DIR = os.path.dirname(
@@ -157,4 +158,8 @@ def main():
 
 
 if __name__ == "__main__":
+    if os.environ.get("PIPELINE_BUILD") != "1":
+        print("⚠️  WARNING: Do not run this script directly.")
+        print("👉 Please run 'python data/build.py' to build the data.")
+        sys.exit(1)
     main()

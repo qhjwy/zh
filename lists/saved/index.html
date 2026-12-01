@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>收藏</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text x=%2250%25%22 y=%2250%25%22 dominant-baseline=%22central%22 text-anchor=%22middle%22 font-family=%22system-ui,sans-serif%22 font-weight=%22bold%22 font-size=%2260%22 fill=%22%23d35400%22>zh</text></svg>">
-  <link rel="stylesheet" href="../../css/style.css?v=60">
+  <link rel="stylesheet" href="../../css/style.css?v=64">
   <script src="../../js/pinyin.js?v=2" defer></script>
   <script src="../vocabulary-page-shell.js?v=4" defer></script>
-  <script src="../vocabulary-list-ui.js?v=3" defer></script>
+  <script src="../vocabulary-list-ui.js?v=4" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="../../js/user-word-state.js?v=3" defer></script>
   <script src="../known-words-export.js?v=1" defer></script>
-  <script src="../saved-words.js?v=9" defer></script>
+  <script src="../saved-words.js?v=16" defer></script>
 </head>
 <body class="dictionary-page vocabulary-list-page saved-words-page" data-page="saved"
       data-root-href="../../"
@@ -20,7 +20,7 @@
       data-word-mapping-source="../../data/word_mapping.csv?v=1"
       data-hsk-source="../../data/hsk.json?v=6"
       data-frequency-source="../../data/frequency.json?v=4"
-      data-zimu-source="../../data/zimu.json?v=2"
+      data-zimu-source="../../data/zimu.json?v=4"
       data-supabase-url="https://ipavwfvtxrqipmedsbjf.supabase.co"
       data-supabase-key="sb_publishable_d0CsN33Th0l4qs0_hWa5bA__YggSPaz">
   <div class="vocabulary-sticky saved-words-sticky">
@@ -48,17 +48,16 @@
           </select>
         </label>
       </div>
+      <label class="saved-sort-row hsk-membership-filter">
+        <span>排序</span>
+        <select id="saved-sort">
+          <option value="date" selected>收藏时间</option>
+          <option value="frequency">词频</option>
+          <option value="zimu">字幕词频</option>
+        </select>
+      </label>
     </section>
     <div id="status" class="list-status" role="status" aria-live="polite">Checking your account…</div>
-    <div id="ranked-list-search-container" class="ranked-list-search">
-      <label class="visually-hidden" for="ranked-list-search">Filter saved words</label>
-      <div class="search-wrapper">
-        <button id="ranked-list-search-clear" class="clear-btn" type="button"
-                aria-label="Clear list filter">→</button>
-        <input id="ranked-list-search" type="text" autocomplete="off"
-               placeholder="在此输入……">
-      </div>
-    </div>
     <div id="list-pagination" class="list-status" aria-label="Pagination"></div>
   </div>
   <div id="vocabulary-page-account"></div>

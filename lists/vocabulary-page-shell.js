@@ -127,6 +127,47 @@ function mountVocabularyPageShell() {
   accountLink.append(connection, avatar, icon);
   accountActions.append(exportButton, accountLink, exportStatus);
   accountMount.replaceWith(accountActions);
+
+  const stickyContainer = document.querySelector(".vocabulary-sticky");
+  const filters = stickyContainer?.querySelector(".vocabulary-filters");
+  if (stickyContainer && filters) {
+    const searchTools = document.createElement("div");
+    searchTools.className = "list-search-tools has-search";
+
+    const searchContainer = document.createElement("div");
+    searchContainer.id = "vocabulary-list-search-container";
+    searchContainer.className = "vocabulary-list-search";
+    const searchLabel = document.createElement("label");
+    searchLabel.className = "visually-hidden";
+    searchLabel.htmlFor = "vocabulary-list-search";
+    searchLabel.textContent = "Filter vocabulary list";
+    const searchWrapper = document.createElement("div");
+    searchWrapper.className = "search-wrapper";
+    const clearButton = document.createElement("button");
+    clearButton.id = "vocabulary-list-search-clear";
+    clearButton.className = "clear-btn";
+    clearButton.type = "button";
+    clearButton.setAttribute("aria-label", "Clear list filter");
+    clearButton.textContent = "→";
+    const searchInput = document.createElement("input");
+    searchInput.id = "vocabulary-list-search";
+    searchInput.type = "text";
+    searchInput.autocomplete = "off";
+    searchInput.placeholder = "在此输入……";
+    searchWrapper.append(clearButton, searchInput);
+    searchContainer.append(searchLabel, searchWrapper);
+
+    const selectionButton = document.createElement("button");
+    selectionButton.id = "selection-mode-toggle";
+    selectionButton.className = "selection-mode-toggle";
+    selectionButton.type = "button";
+    selectionButton.setAttribute("aria-pressed", "false");
+    selectionButton.setAttribute("aria-label", "选择词语");
+    selectionButton.textContent = "选择";
+
+    searchTools.append(searchContainer, selectionButton);
+    filters.after(searchTools);
+  }
 }
 
 mountVocabularyPageShell();

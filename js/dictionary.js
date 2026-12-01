@@ -82,18 +82,29 @@ function render(entries) {
       heading.append(classifier);
     }
 
-    if (entry.frequencyProbability !== null) {
-      const frequencyProbability = document.createElement("span");
-      frequencyProbability.className = "classifier";
-      frequencyProbability.title = "Estimated chance of use at least once in a day; see About for assumptions.";
-      frequencyProbability.textContent = `${entry.classifiers.length ? " · " : " "}${Math.round(entry.frequencyProbability * 100)}%`;
-      heading.append(frequencyProbability);
+    if (entry.adjustedZipf !== null) {
+      const adjustedZipf = document.createElement("span");
+      adjustedZipf.className = "hsk-level frequency-rank";
+      adjustedZipf.title = "Adjusted Zipf · Category";
+      adjustedZipf.textContent = `${entry.classifiers.length ? " · " : " "}${entry.adjustedZipf.toFixed(2)} · ${entry.category}`;
+      heading.append(adjustedZipf);
     }
 
     appendHskBadges(heading, entry.hskLevels);
 
     if (entry.w_id) {
       const saved = userWordState?.get(entry.w_id).saved ?? false;
+      const known = userWordState?.get(entry.w_id).known ?? false;
+      const stateActions = document.createElement("div");
+      stateActions.className = "dictionary-entry-actions";
+      const knownButton = window.vocabularyListUi.createKnownToggle({
+        word: displayWord,
+        known,
+        disabled: !supabaseClient || !activeSession || !userWordState?.ready,
+        onToggle: () => toggleWordFlag(entry, "known", knownButton)
+      });
+      stateActions.append(knownButton);
+
       const saveButton = document.createElement("button");
       saveButton.className = `dictionary-save-button flag-toggle${saved ? " is-saved" : ""}`;
       saveButton.type = "button";
@@ -108,8 +119,9 @@ function render(entries) {
       bookmark.setAttribute("d", "M6 4.5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1V21l-6-4-6 4V4.5Z");
       icon.append(bookmark);
       saveButton.append(icon);
-      saveButton.addEventListener("click", () => toggleSaved(entry, saveButton));
-      wrapper.append(saveButton);
+      saveButton.addEventListener("click", () => toggleWordFlag(entry, "saved", saveButton));
+      stateActions.append(saveButton);
+      wrapper.append(stateActions);
     }
     wrapper.append(heading);
 
@@ -172,21 +184,23 @@ function updateAccountAvatar(isSignedIn) {
   }
 }
 
-async function toggleSaved(entry, button) {
+async function toggleWordFlag(entry, field, button) {
   if (!supabaseClient || !activeSession || !userWordState?.ready || button.disabled) return;
   button.disabled = true;
-  const nextValue = !userWordState.get(entry.w_id).saved;
-  const write = userWordState.toggle(entry.w_id, "saved");
+  const nextValue = !userWordState.get(entry.w_id)[field];
+  const write = userWordState.toggle(entry.w_id, field);
   render(currentEntries);
   try {
     await write;
     render(currentEntries);
     statusElement.classList.remove("error");
-    statusElement.textContent = `${nextValue ? "Saved" : "Removed"} ${entry.simplified}.`;
+    statusElement.textContent = field === "known"
+      ? `${nextValue ? "Marked" : "Unmarked"} ${entry.simplified} known.`
+      : `${nextValue ? "Saved" : "Removed"} ${entry.simplified}.`;
   } catch (error) {
     render(currentEntries);
     const message = error instanceof Error ? error.message : String(error);
-    statusElement.textContent = `Could not save ${entry.simplified}: ${message}`;
+    statusElement.textContent = `Could not ${field === "known" ? "update" : "save"} ${entry.simplified}: ${message}`;
     statusElement.classList.add("error");
   }
 }

@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en" class="dictionary-document">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CD-Adjusted Zipf Score · 中文词典</title>
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="dictionary-page about-page">
+  <header class="dict-header">
+    <h1 class="dict-title"><span class="title-main">The CD-Adjusted Zipf Score</span></h1>
+  </header>
+
+  <main class="about-content">
+    <p><a href="about.html">Back to About</a></p>
+
+    <h2>What the two source columns mean</h2>
+    <p>The subtitle frequency list includes two raw values:</p>
+    <ul>
+      <li>
+        <strong>Frequency</strong> is the word's rank in the corpus: rank 1 is the most
+        frequent word, rank 2 is the second most frequent, and so on. A lower rank means
+        the word is more frequent.
+      </li>
+      <li>
+        <strong>CD (Probability)</strong> is contextual diversity: the proportion of films
+        or TV shows in which the word appears at least once. For example, 1.00 means 100%
+        of contexts and 0.25 means 25%.
+      </li>
+    </ul>
+    <p>
+      Frequency measures how much a word occurs overall; CD measures how widely it is
+      distributed across contexts. A word can occur often but be concentrated in a few
+      contexts, or occur less often while appearing across many contexts.
+    </p>
+
+    <h2>Why combine them?</h2>
+    <p>
+      CD alone describes breadth, not volume. A CD of 1.00 means <strong>的</strong> appears
+      in every context, but does not by itself show that it is the most frequent word.
+      Likewise, a CD of 0.25 for <strong>表演</strong> does not show how often it occurs
+      within those contexts. The adjusted score combines the rank-based frequency estimate
+      with CD.
+    </p>
+
+    <h2>Formula</h2>
+    <p><code>AdjustedZipf = 7.943 − log10(Frequency rank) + log10(CD)</code></p>
+    <p>
+      This is equivalent to taking the base-10 logarithm of the rank-based frequency per
+      billion words multiplied by CD. In plain terms, the score discounts words that occur
+      in a smaller share of contexts, then expresses the result on a compact logarithmic
+      scale. The score is rounded to three decimal places in the data and shown to two
+      decimal places in the Cidian.
+    </p>
+
+    <h2>Why the constant is 7.943</h2>
+    <p>
+      The rank-based Zipf estimate is <code>Zipf = 7.943 − log10(rank)</code>. The constant
+      comes from the harmonic normalizer for a 50,000-word vocabulary:
+      <code>H₅₀₀₀₀ ≈ ln(50,000) + 0.5772 ≈ 11.397</code>, with
+      <code>7.943 ≈ log10(10⁹ / H₅₀₀₀₀)</code>. This puts the estimate on a per-billion-word
+      scale.
+    </p>
+    <table>
+      <thead>
+        <tr><th scope="col">Zipf</th><th scope="col">Approx. occurrences per billion</th><th scope="col">Rough rank</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>8.0</td><td>100,000,000</td><td>#1</td></tr>
+        <tr><td>7.0</td><td>10,000,000</td><td>~#9</td></tr>
+        <tr><td>6.0</td><td>1,000,000</td><td>~#88</td></tr>
+        <tr><td>5.0</td><td>100,000</td><td>~#877</td></tr>
+        <tr><td>4.0</td><td>10,000</td><td>~#8,770</td></tr>
+        <tr><td>3.0</td><td>1,000</td><td>~#87,700</td></tr>
+        <tr><td>2.0</td><td>100</td><td>~#877,000</td></tr>
+      </tbody>
+    </table>
+    <p>
+      For example, a score of 7 corresponds to roughly 1% of all tokens, while a score of 4
+      corresponds to about one occurrence per 100,000 tokens. These are scale intuitions,
+      not exact predictions for every word.
+    </p>
+
+    <h2>Why use log10(CD)?</h2>
+    <p>
+      Zipf is already logarithmic, so adding <code>log10(CD)</code> applies a multiplicative
+      discount to the underlying frequency estimate:
+    </p>
+    <table>
+      <thead>
+        <tr><th scope="col">CD</th><th scope="col">log10(CD)</th><th scope="col">Score effect</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>1.00</td><td>0.00</td><td>No change</td></tr>
+        <tr><td>0.50</td><td>−0.30</td><td>Small decrease</td></tr>
+        <tr><td>0.25</td><td>−0.60</td><td>Moderate decrease</td></tr>
+        <tr><td>0.10</td><td>−1.00</td><td>Large decrease</td></tr>
+        <tr><td>0.01</td><td>−2.00</td><td>Very large decrease</td></tr>
+      </tbody>
+    </table>
+    <p>
+      Adding CD directly would have only a small effect on a score around 1–8.
+      <code>log10(CD)</code> keeps the adjustment proportional to the logarithmic scale.
+    </p>
+
+    <h2>Examples</h2>
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Word</th><th scope="col">Rank</th><th scope="col">CD</th>
+          <th scope="col">Unadjusted Zipf</th><th scope="col">Adjusted Zipf</th><th scope="col">Category</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>的</td><td>1</td><td>1.00</td><td>7.943</td><td>7.943</td><td>Core</td></tr>
+        <tr><td>我</td><td>2</td><td>1.00</td><td>7.642</td><td>7.642</td><td>Core</td></tr>
+        <tr><td>表演</td><td>500</td><td>0.25</td><td>5.244</td><td>4.642</td><td>Common</td></tr>
+        <tr><td>正在</td><td>501</td><td>0.54</td><td>5.243</td><td>4.976</td><td>Common</td></tr>
+      </tbody>
+    </table>
+    <p>
+      The formula rounds to the nearest thousandth, so 正在 is 4.976 (displayed as 4.98),
+      rather than 4.975, which would be truncation. 的 and 我 have CD = 1.00 and receive no
+      adjustment. Although 表演 and 正在 have almost identical ranks, 正在's broader CD
+      gives it the higher adjusted score.
+    </p>
+
+    <h2>Seven categories</h2>
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Order</th><th scope="col">Category</th><th scope="col">Adjusted Zipf</th>
+          <th scope="col">General guide</th><th scope="col">Learner approach</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>1</td><td>Core</td><td>≥ 7.0</td><td>Grammatical core; around 1% or more of tokens.</td><td>Learn immediately.</td></tr>
+        <tr><td>2</td><td>Essential</td><td>6.0 to &lt; 7.0</td><td>Very frequent; around the top 100 ranks when CD is high.</td><td>Prioritize early.</td></tr>
+        <tr><td>3</td><td>High</td><td>5.0 to &lt; 6.0</td><td>High-frequency vocabulary; around the top 900 ranks when CD is high.</td><td>Prioritize in the first month.</td></tr>
+        <tr><td>4</td><td>Common</td><td>4.0 to &lt; 5.0</td><td>Common vocabulary; includes much core intermediate material.</td><td>Build steadily.</td></tr>
+        <tr><td>5</td><td>Intermediate</td><td>3.0 to &lt; 4.0</td><td>Less frequent vocabulary.</td><td>Learn as needs arise.</td></tr>
+        <tr><td>6</td><td>Advanced</td><td>2.0 to &lt; 3.0</td><td>Lower frequency rank and/or narrower contextual breadth.</td><td>Focus on relevant topics.</td></tr>
+        <tr><td>7</td><td>Rare</td><td>&lt; 2.0</td><td>Very low adjusted frequency; often niche.</td><td>Learn when useful.</td></tr>
+      </tbody>
+    </table>
+    <p>
+      Category counts depend on the corpus. If Frequency or CD is missing or non-positive,
+      no score or category is assigned.
+    </p>
+
+    <h2>What the Cidian displays</h2>
+    <p>
+      The main Cidian shows the rounded AdjustedZipf score and category instead of a
+      percentage badge, and sorts matching entries by score from highest to lowest. The raw
+      Frequency and CD columns remain in the data; they are not shown in the main entry view.
+    </p>
+
+    <p><a href="about.html">Back to About</a> · <a href="../index.html">Back to dictionary</a></p>
+  </main>
+</body>
+</html>

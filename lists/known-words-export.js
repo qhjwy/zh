@@ -83,11 +83,8 @@ async function loadKnownWordIds(supabaseClient, userId) {
 
 async function loadKnownWordMapping(source) {
   if (!source) throw new Error("The word mapping source is not configured.");
-  const response = await fetch(source);
-  if (!response.ok) {
-    throw new Error(`Could not load the word mapping (HTTP ${response.status}).`);
-  }
-  return parseKnownWordsMapping(await response.text());
+  const csv = await window.vocabularyListUi.fetchTextResource(source);
+  return parseKnownWordsMapping(csv);
 }
 
 function bindKnownWordsExport(supabaseClient) {
@@ -145,7 +142,13 @@ function bindKnownWordsExport(supabaseClient) {
       const downloadUrl = URL.createObjectURL(blob);
       const downloadLink = document.createElement("a");
       downloadLink.href = downloadUrl;
-      downloadLink.download = "known.csv";
+      const now = new Date();
+      const date = [
+        now.getFullYear(),
+        String(now.getMonth() + 1).padStart(2, "0"),
+        String(now.getDate()).padStart(2, "0"),
+      ].join("-");
+      downloadLink.download = `known-${date}.csv`;
       downloadLink.click();
       window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
       setStatus(`Downloaded ${words.length.toLocaleString()} known word${words.length === 1 ? "" : "s"}.`);
