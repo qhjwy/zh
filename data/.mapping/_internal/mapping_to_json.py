@@ -140,15 +140,17 @@ def adjusted_zipf_columns(record):
             f"Invalid zimu Frequency or Probability: "
             f"{frequency_value!r}, {probability_value!r}."
         )
-    if frequency <= 0 or probability <= 0:
+    if frequency <= 0 or probability < 0:
         return "", ""
 
+    zero_probability = probability == 0
+    probability = max(probability, 0.005)
     score = round(
         7.943 - math.log10(frequency) + math.log10(probability),
         3
     )
-    if score >= 7:
-        category = "Core"
+    if zero_probability:
+        category = "Rare"
     elif score >= 6:
         category = "Essential"
     elif score >= 5:

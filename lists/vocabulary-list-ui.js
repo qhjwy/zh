@@ -1,7 +1,38 @@
+(() => {
 "use strict";
 
 const resourceTextCache = new Map();
 const resourceJsonCache = new Map();
+const avatarLoadVersions = new WeakMap();
+
+function updateAccountAvatar({ avatar, icon, isSignedIn, imageUrl }) {
+  if (!avatar || !icon) return;
+  const version = (avatarLoadVersions.get(avatar) ?? 0) + 1;
+  avatarLoadVersions.set(avatar, version);
+  avatar.hidden = true;
+  icon.hidden = false;
+  if (!isSignedIn || !imageUrl) return;
+
+  const showAvatar = () => {
+    if (avatarLoadVersions.get(avatar) !== version) return;
+    avatar.hidden = false;
+    icon.hidden = true;
+  };
+  const showFallback = () => {
+    if (avatarLoadVersions.get(avatar) !== version) return;
+    avatar.hidden = true;
+    icon.hidden = false;
+  };
+  avatar.onload = showAvatar;
+  avatar.onerror = showFallback;
+  if (avatar.getAttribute("src") !== imageUrl) avatar.src = imageUrl;
+  if (avatar.complete) {
+    if (avatar.naturalWidth > 0) showAvatar();
+    else showFallback();
+  } else {
+    icon.hidden = false;
+  }
+}
 
 function fetchTextResource(source) {
   if (!resourceTextCache.has(source)) {
@@ -308,6 +339,7 @@ window.vocabularyListUi = {
   copyText,
   fetchTextResource,
   fetchJsonResource,
+  updateAccountAvatar,
   bindListSearch,
   bindLoginLink,
   createSelectionToolbar,
@@ -319,3 +351,4 @@ window.vocabularyListUi = {
   renderSentenceMarkdown,
   renderListPagination
 };
+})();

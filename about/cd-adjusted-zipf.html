@@ -52,6 +52,10 @@
       scale. The score is rounded to three decimal places in the data and shown to two
       decimal places in the Cidian.
     </p>
+    <p>
+      A CD of 0 is treated as 0.005 when calculating the score so every entry has a numeric
+      value; these entries are still categorized as Rare.
+    </p>
 
     <h2>Why the constant is 7.943</h2>
     <p>
@@ -61,20 +65,27 @@
       <code>7.943 ≈ log10(10⁹ / H₅₀₀₀₀)</code>. This puts the estimate on a per-billion-word
       scale.
     </p>
-    <table>
-      <thead>
-        <tr><th scope="col">Zipf</th><th scope="col">Approx. occurrences per billion</th><th scope="col">Rough rank</th></tr>
-      </thead>
-      <tbody>
-        <tr><td>8.0</td><td>100,000,000</td><td>#1</td></tr>
-        <tr><td>7.0</td><td>10,000,000</td><td>~#9</td></tr>
-        <tr><td>6.0</td><td>1,000,000</td><td>~#88</td></tr>
-        <tr><td>5.0</td><td>100,000</td><td>~#877</td></tr>
-        <tr><td>4.0</td><td>10,000</td><td>~#8,770</td></tr>
-        <tr><td>3.0</td><td>1,000</td><td>~#87,700</td></tr>
-        <tr><td>2.0</td><td>100</td><td>~#877,000</td></tr>
-      </tbody>
-    </table>
+    <div class="zipf-table-wrap">
+      <table class="zipf-article-table">
+        <colgroup>
+          <col class="zipf-value-column">
+          <col class="zipf-occurrences-column">
+          <col class="zipf-rank-column">
+        </colgroup>
+        <thead>
+          <tr><th scope="col">Zipf</th><th scope="col">Approx. occurrences per billion</th><th scope="col">Rough rank</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>8.0</td><td>100,000,000</td><td>#1</td></tr>
+          <tr><td>7.0</td><td>10,000,000</td><td>~#9</td></tr>
+          <tr><td>6.0</td><td>1,000,000</td><td>~#88</td></tr>
+          <tr><td>5.0</td><td>100,000</td><td>~#877</td></tr>
+          <tr><td>4.0</td><td>10,000</td><td>~#8,770</td></tr>
+          <tr><td>3.0</td><td>1,000</td><td>~#87,700</td></tr>
+          <tr><td>2.0</td><td>100</td><td>~#877,000</td></tr>
+        </tbody>
+      </table>
+    </div>
     <p>
       For example, a score of 7 corresponds to roughly 1% of all tokens, while a score of 4
       corresponds to about one occurrence per 100,000 tokens. These are scale intuitions,
@@ -86,38 +97,55 @@
       Zipf is already logarithmic, so adding <code>log10(CD)</code> applies a multiplicative
       discount to the underlying frequency estimate:
     </p>
-    <table>
-      <thead>
-        <tr><th scope="col">CD</th><th scope="col">log10(CD)</th><th scope="col">Score effect</th></tr>
-      </thead>
-      <tbody>
-        <tr><td>1.00</td><td>0.00</td><td>No change</td></tr>
-        <tr><td>0.50</td><td>−0.30</td><td>Small decrease</td></tr>
-        <tr><td>0.25</td><td>−0.60</td><td>Moderate decrease</td></tr>
-        <tr><td>0.10</td><td>−1.00</td><td>Large decrease</td></tr>
-        <tr><td>0.01</td><td>−2.00</td><td>Very large decrease</td></tr>
-      </tbody>
-    </table>
+    <div class="zipf-table-wrap">
+      <table class="zipf-article-table">
+        <colgroup>
+          <col class="zipf-cd-column">
+          <col class="zipf-log-column">
+          <col class="zipf-effect-column">
+        </colgroup>
+        <thead>
+          <tr><th scope="col">CD</th><th scope="col">log10(CD)</th><th scope="col">Score effect</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>1.00</td><td>0.00</td><td>No change</td></tr>
+          <tr><td>0.50</td><td>−0.30</td><td>Small decrease</td></tr>
+          <tr><td>0.25</td><td>−0.60</td><td>Moderate decrease</td></tr>
+          <tr><td>0.10</td><td>−1.00</td><td>Large decrease</td></tr>
+          <tr><td>0.01</td><td>−2.00</td><td>Very large decrease</td></tr>
+        </tbody>
+      </table>
+    </div>
     <p>
       Adding CD directly would have only a small effect on a score around 1–8.
       <code>log10(CD)</code> keeps the adjustment proportional to the logarithmic scale.
     </p>
 
     <h2>Examples</h2>
-    <table>
-      <thead>
-        <tr>
-          <th scope="col">Word</th><th scope="col">Rank</th><th scope="col">CD</th>
-          <th scope="col">Unadjusted Zipf</th><th scope="col">Adjusted Zipf</th><th scope="col">Category</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr><td>的</td><td>1</td><td>1.00</td><td>7.943</td><td>7.943</td><td>Core</td></tr>
-        <tr><td>我</td><td>2</td><td>1.00</td><td>7.642</td><td>7.642</td><td>Core</td></tr>
-        <tr><td>表演</td><td>500</td><td>0.25</td><td>5.244</td><td>4.642</td><td>Common</td></tr>
-        <tr><td>正在</td><td>501</td><td>0.54</td><td>5.243</td><td>4.976</td><td>Common</td></tr>
-      </tbody>
-    </table>
+    <div class="zipf-table-wrap">
+      <table class="zipf-article-table zipf-article-table-wide">
+        <colgroup>
+          <col class="zipf-word-column">
+          <col class="zipf-example-rank-column">
+          <col class="zipf-example-cd-column">
+          <col class="zipf-raw-score-column">
+          <col class="zipf-adjusted-score-column">
+          <col class="zipf-example-category-column">
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">Word</th><th scope="col">Rank</th><th scope="col">CD</th>
+            <th scope="col">Unadjusted Zipf</th><th scope="col">Adjusted Zipf</th><th scope="col">Category</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>的</td><td>1</td><td>1.00</td><td>7.943</td><td>7.943</td><td>核心 · Essential</td></tr>
+          <tr><td>我</td><td>2</td><td>1.00</td><td>7.642</td><td>7.642</td><td>核心 · Essential</td></tr>
+          <tr><td>表演</td><td>500</td><td>0.25</td><td>5.244</td><td>4.642</td><td>常用 · Common</td></tr>
+          <tr><td>正在</td><td>501</td><td>0.54</td><td>5.243</td><td>4.976</td><td>常用 · Common</td></tr>
+        </tbody>
+      </table>
+    </div>
     <p>
       The formula rounds to the nearest thousandth, so 正在 is 4.976 (displayed as 4.98),
       rather than 4.975, which would be truncation. 的 and 我 have CD = 1.00 and receive no
@@ -125,27 +153,36 @@
       gives it the higher adjusted score.
     </p>
 
-    <h2>Seven categories</h2>
-    <table>
-      <thead>
-        <tr>
-          <th scope="col">Order</th><th scope="col">Category</th><th scope="col">Adjusted Zipf</th>
-          <th scope="col">General guide</th><th scope="col">Learner approach</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr><td>1</td><td>Core</td><td>≥ 7.0</td><td>Grammatical core; around 1% or more of tokens.</td><td>Learn immediately.</td></tr>
-        <tr><td>2</td><td>Essential</td><td>6.0 to &lt; 7.0</td><td>Very frequent; around the top 100 ranks when CD is high.</td><td>Prioritize early.</td></tr>
-        <tr><td>3</td><td>High</td><td>5.0 to &lt; 6.0</td><td>High-frequency vocabulary; around the top 900 ranks when CD is high.</td><td>Prioritize in the first month.</td></tr>
-        <tr><td>4</td><td>Common</td><td>4.0 to &lt; 5.0</td><td>Common vocabulary; includes much core intermediate material.</td><td>Build steadily.</td></tr>
-        <tr><td>5</td><td>Intermediate</td><td>3.0 to &lt; 4.0</td><td>Less frequent vocabulary.</td><td>Learn as needs arise.</td></tr>
-        <tr><td>6</td><td>Advanced</td><td>2.0 to &lt; 3.0</td><td>Lower frequency rank and/or narrower contextual breadth.</td><td>Focus on relevant topics.</td></tr>
-        <tr><td>7</td><td>Rare</td><td>&lt; 2.0</td><td>Very low adjusted frequency; often niche.</td><td>Learn when useful.</td></tr>
-      </tbody>
-    </table>
+    <h2>Six categories</h2>
+    <div class="zipf-table-wrap">
+      <table class="zipf-article-table zipf-article-table-wide zipf-category-table">
+        <colgroup>
+          <col class="zipf-order-column">
+          <col class="zipf-category-column">
+          <col class="zipf-score-column">
+          <col class="zipf-count-column">
+          <col class="zipf-approach-column">
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">Order</th><th scope="col">Category</th><th scope="col">Adjusted Zipf</th>
+            <th scope="col">Approx. cumulative words</th><th scope="col">Learner approach</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td><span class="zipf-category-name zipf-essential">核心 · Essential</span></td><td>≥ 6.0</td><td>~100</td><td>Prioritize immediately.</td></tr>
+          <tr><td>2</td><td><span class="zipf-category-name zipf-category-high">高频 · High</span></td><td>5.0 to &lt; 6.0</td><td>~500</td><td>Prioritize in the first month.</td></tr>
+          <tr><td>3</td><td><span class="zipf-category-name zipf-category-common">常用 · Common</span></td><td>4.0 to &lt; 5.0</td><td>~1,500</td><td>Build steadily.</td></tr>
+          <tr><td>4</td><td><span class="zipf-category-name zipf-category-intermediate">中级 · Intermediate</span></td><td>3.0 to &lt; 4.0</td><td>~5,000</td><td>Learn as needs arise.</td></tr>
+          <tr><td>5</td><td><span class="zipf-category-name zipf-category-advanced">高级 · Advanced</span></td><td>2.0 to &lt; 3.0</td><td>~10,000</td><td>Focus on relevant topics.</td></tr>
+          <tr><td>6</td><td><span class="zipf-category-name zipf-category-rare">生僻 · Rare</span></td><td>&lt; 2.0, or CD = 0</td><td>~100,000</td><td>Learn when useful.</td></tr>
+        </tbody>
+      </table>
+    </div>
     <p>
-      Category counts depend on the corpus. If Frequency or CD is missing or non-positive,
-      no score or category is assigned.
+      Category counts depend on the corpus. If Frequency is missing or non-positive, or CD
+      is missing or negative, no score or category is assigned. On the 字幕 progress page,
+      Rare is excluded from progress totals.
     </p>
 
     <h2>What the Cidian displays</h2>

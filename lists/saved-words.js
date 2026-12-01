@@ -21,7 +21,8 @@ const {
   bindListSearch,
   bindLoginLink,
   createSelectionToolbar,
-  bindSelectionModeToggle
+  bindSelectionModeToggle,
+  updateAccountAvatar
 } = window.vocabularyListUi;
 const accountLink = document.querySelector("#hsk-account-link");
 const accountConnection = document.querySelector("#account-connection");
@@ -49,8 +50,11 @@ let authGeneration = 0;
 let savedRows = [];
 let wordsById = new Map();
 let pinyinById = new Map();
-let hskWordIds = new Set();
+let hskWordIds = null;
 let listMetricsById = new Map();
+const loadedMetricSorts = new Set();
+const metricLoadPromises = new Map();
+let hskWordIdsPromise = null;
 const selectedWordIds = new Set();
 const knownThisSession = new Set();
 let selectionMode = false;
@@ -75,28 +79,12 @@ function updateAccount(session, isError = false) {
     isError ? "Connection unavailable" : session ? `Signed in as ${session.user.email}` : "登录"
   );
   if (accountConnection) accountConnection.textContent = session ? "" : "登录";
-  if (!accountAvatar || !accountIcon) return;
-
-  accountAvatar.hidden = true;
-  accountIcon.hidden = Boolean(session);
-  if (!session) return;
-
-  const imageUrl = document.body.dataset.profileImage;
-  if (!imageUrl) return;
-  accountAvatar.onload = () => {
-    if (!activeSession) return;
-    accountAvatar.hidden = false;
-    accountIcon.hidden = true;
-  };
-  accountAvatar.onerror = () => {
-    accountAvatar.hidden = true;
-    accountIcon.hidden = true;
-  };
-  accountAvatar.src = imageUrl;
-  if (accountAvatar.complete && accountAvatar.naturalWidth > 0) {
-    accountAvatar.hidden = false;
-    accountIcon.hidden = true;
-  }
+  updateAccountAvatar({
+    avatar: accountAvatar,
+    icon: accountIcon,
+    isSignedIn: Boolean(session),
+    imageUrl: document.body.dataset.profileImage
+  });
 }
 
 function parseWordMapping(csv) {
@@ -187,53 +175,67 @@ async function loadHskWordIds() {
   return new Set(records.map((record) => String(record.w_id ?? "")).filter(Boolean));
 }
 
-async function loadListMetrics() {
-  const frequencySource = document.body.dataset.frequencySource;
-  const zimuSource = document.body.dataset.zimuSource;
-  if (!frequencySource || !zimuSource) {
-    throw new Error("The frequency and 字幕 sources are not configured.");
-  }
-
-  const [frequencyRecords, zimuRecords] = await Promise.all([
-    fetchJsonResource(frequencySource),
-    fetchJsonResource(zimuSource)
-  ]);
-  if (!Array.isArray(frequencyRecords) || !Array.isArray(zimuRecords)) {
-    throw new Error("The frequency or 字幕 data format is invalid.");
-  }
-
+async function loadListMetrics(sort) {
+  const sourceKey = sort === "frequency" ? "frequencySource" : "zimuSource";
+  const source = document.body.dataset[sourceKey];
+  if (!source) throw new Error(`The ${sort} data source is not configured.`);
+  const records = await fetchJsonResource(source);
+  if (!Array.isArray(records)) throw new Error(`The ${sort} data format is invalid.`);
   const metrics = new Map();
-  for (const record of frequencyRecords) {
+  for (const record of records) {
     const wordId = String(record.w_id ?? "");
-    const rank = Number(record.Frequency ?? record.frequency);
-    if (!wordId || !Number.isFinite(rank) || rank < 1) continue;
-    const lambda = DAILY_TOKEN_COUNT
-      / (rank * (Math.log(FREQUENCY_VOCABULARY_SIZE) + EULER_MASCHERONI));
-    const dailyProbability = -Math.expm1(-lambda);
-    const current = metrics.get(wordId) ?? {};
-    if (
-      current.frequencyProbability === undefined
-      || dailyProbability > current.frequencyProbability
-    ) {
-      current.frequencyProbability = dailyProbability;
-    }
-    if (current.frequencyRank === undefined || rank < current.frequencyRank) {
-      current.frequencyRank = rank;
-    }
-    metrics.set(wordId, current);
-  }
-
-  for (const record of zimuRecords) {
-    const wordId = String(record.w_id ?? "");
-    const adjustedZipf = Number(record.AdjustedZipf ?? record.adjustedZipf);
     if (!wordId) continue;
     const current = metrics.get(wordId) ?? {};
-    if (Number.isFinite(adjustedZipf)) {
-      current.zimuAdjustedZipf = adjustedZipf;
+    if (sort === "frequency") {
+      const rank = Number(record.Frequency ?? record.frequency);
+      if (Number.isFinite(rank) && rank >= 1) {
+        const lambda = DAILY_TOKEN_COUNT
+          / (rank * (Math.log(FREQUENCY_VOCABULARY_SIZE) + EULER_MASCHERONI));
+        const probability = -Math.expm1(-lambda);
+        current.frequencyProbability = Math.max(
+          current.frequencyProbability ?? 0,
+          probability
+        );
+        current.frequencyRank = Math.min(current.frequencyRank ?? Infinity, rank);
+      }
+    } else {
+      const adjustedZipf = Number(record.AdjustedZipf ?? record.adjustedZipf);
+      if (Number.isFinite(adjustedZipf)) current.zimuAdjustedZipf = adjustedZipf;
     }
     metrics.set(wordId, current);
   }
   return metrics;
+}
+
+async function ensureListMetrics(sort) {
+  if (sort === "date" || loadedMetricSorts.has(sort)) return;
+  if (!metricLoadPromises.has(sort)) {
+    metricLoadPromises.set(sort, loadListMetrics(sort).then((metrics) => {
+      for (const [wordId, values] of metrics) {
+        const merged = listMetricsById.get(wordId) ?? {};
+        Object.assign(merged, values);
+        listMetricsById.set(wordId, merged);
+      }
+      loadedMetricSorts.add(sort);
+    }).catch((error) => {
+      metricLoadPromises.delete(sort);
+      throw error;
+    }));
+  }
+  await metricLoadPromises.get(sort);
+}
+
+async function ensureHskWordIds() {
+  if (hskWordIds) return;
+  if (!hskWordIdsPromise) {
+    hskWordIdsPromise = loadHskWordIds().then((wordIds) => {
+      hskWordIds = wordIds;
+    }).catch((error) => {
+      hskWordIdsPromise = null;
+      throw error;
+    });
+  }
+  await hskWordIdsPromise;
 }
 
 function getDisplayPinyin(wordId) {
@@ -299,8 +301,8 @@ function renderSavedRows() {
       && known
       && !knownThisSession.has(row.w_id)
     ) return false;
-    if (hskMembership === "only" && !hskWordIds.has(row.w_id)) return false;
-    if (hskMembership === "hide" && hskWordIds.has(row.w_id)) return false;
+    if (hskMembership === "only" && !hskWordIds?.has(row.w_id)) return false;
+    if (hskMembership === "hide" && hskWordIds?.has(row.w_id)) return false;
     return !query
       || word.toLocaleLowerCase().includes(query)
       || pinyin.toLocaleLowerCase().includes(query);
@@ -555,18 +557,29 @@ async function updateSession(session) {
       throw new Error("A saved-word row is missing a word ID or timestamp.");
     }
     if (savedRows.length) {
-      const [mapping, hskIds, listMetrics] = await Promise.all([
-        loadWordMapping(),
-        loadHskWordIds(),
-        loadListMetrics()
-      ]);
+      const mapping = await loadWordMapping();
       wordsById = mapping.words;
       pinyinById = mapping.pinyin;
-      hskWordIds = hskIds;
-      listMetricsById = listMetrics;
+      if (hskMembershipFilter.value !== "all") await ensureHskWordIds();
     }
     if (generation !== authGeneration) return;
     renderSavedRows();
+    if (savedRows.length) {
+      void Promise.allSettled([
+        ensureListMetrics("frequency"),
+        ensureListMetrics("zimu")
+      ]).then((results) => {
+        if (generation !== authGeneration) return;
+        renderSavedRows();
+        const failed = results.find((result) => result.status === "rejected");
+        if (failed?.status === "rejected") {
+          const message = failed.reason instanceof Error
+            ? failed.reason.message
+            : String(failed.reason);
+          setStatus(`Saved words loaded, but frequency details could not be loaded: ${message}`, true);
+        }
+      });
+    }
   } catch (error) {
     if (generation !== authGeneration) return;
     const message = error instanceof Error ? error.message : String(error);
@@ -590,12 +603,34 @@ knownStatusFilter.addEventListener("change", () => {
   renderSavedRows();
 });
 hskMembershipFilter.addEventListener("change", () => {
-  currentPage = 1;
-  renderSavedRows();
+  const update = async () => {
+    currentPage = 1;
+    try {
+      if (hskMembershipFilter.value !== "all") await ensureHskWordIds();
+      renderSavedRows();
+    } catch (error) {
+      hskMembershipFilter.value = "all";
+      renderSavedRows();
+      const message = error instanceof Error ? error.message : String(error);
+      setStatus(`Could not load HSK membership: ${message}`, true);
+    }
+  };
+  update();
 });
 savedSort.addEventListener("change", () => {
-  currentPage = 1;
-  renderSavedRows();
+  const update = async () => {
+    currentPage = 1;
+    try {
+      await ensureListMetrics(savedSort.value);
+      renderSavedRows();
+    } catch (error) {
+      savedSort.value = "date";
+      renderSavedRows();
+      const message = error instanceof Error ? error.message : String(error);
+      setStatus(`Could not load sort data: ${message}`, true);
+    }
+  };
+  update();
 });
 window.addEventListener("popstate", () => {
   const pageFromUrl = Number(new URLSearchParams(window.location.search).get("page"));

@@ -273,6 +273,78 @@ th:last-child {
   font-family: system-ui, -apple-system, sans-serif;
 }
 
+.zipf-table-wrap {
+  overflow-x: auto;
+}
+
+.zipf-article-table {
+  min-width: 30rem;
+  table-layout: fixed;
+}
+
+.zipf-article-table-wide {
+  min-width: 40rem;
+}
+
+.zipf-article-table .zipf-value-column { width: 15%; }
+.zipf-article-table .zipf-occurrences-column { width: 55%; }
+.zipf-article-table .zipf-rank-column { width: 30%; }
+.zipf-article-table .zipf-cd-column { width: 18%; }
+.zipf-article-table .zipf-log-column { width: 28%; }
+.zipf-article-table .zipf-effect-column { width: 54%; }
+.zipf-article-table .zipf-word-column { width: 10%; }
+.zipf-article-table .zipf-example-rank-column { width: 10%; }
+.zipf-article-table .zipf-example-cd-column { width: 10%; }
+.zipf-article-table .zipf-raw-score-column { width: 20%; }
+.zipf-article-table .zipf-adjusted-score-column { width: 20%; }
+.zipf-article-table .zipf-example-category-column { width: 30%; }
+
+.zipf-article-table th,
+.zipf-article-table td {
+  padding: 0.6rem 0.5rem;
+}
+
+.zipf-article-table th {
+  background: transparent;
+  color: inherit;
+}
+
+.zipf-article-table td:last-child,
+.zipf-article-table th:last-child {
+  width: auto;
+  text-align: left;
+}
+
+.zipf-category-table .zipf-order-column { width: 9%; }
+.zipf-category-table .zipf-category-column { width: 24%; }
+.zipf-category-table .zipf-score-column { width: 17%; }
+.zipf-category-table .zipf-count-column { width: 18%; }
+.zipf-category-table .zipf-approach-column { width: 32%; }
+
+.zipf-category-name {
+  font-weight: 600;
+}
+
+.hsk-level.zipf-essential {
+  background: color-mix(in srgb, #b07812 14%, white);
+  color: #b07812;
+}
+
+.zipf-category-name.zipf-essential { color: #b07812; }
+.zipf-category-name.zipf-category-high { color: var(--hsk4); }
+.zipf-category-name.zipf-category-common { color: var(--hsk6); }
+.zipf-category-name.zipf-category-intermediate { color: var(--hsk5); }
+.zipf-category-name.zipf-category-advanced { color: var(--hsk1); }
+.zipf-category-name.zipf-category-rare { color: var(--hsk7-9); }
+
+.hsk-progress-bar.zipf-essential .hsk-progress-fill {
+  background: linear-gradient(90deg, #b07812, #e5c25b 45%, #a87612);
+}
+
+.frequency-progress-table .frequency-progress-level.zipf-category-progress.zipf-essential {
+  color: #b07812;
+}
+
 .title-main {
   font-size: 2.25rem;
   font-weight: 700;
@@ -661,11 +733,29 @@ th:last-child {
   white-space: nowrap;
 }
 
+.frequency-progress-category-count {
+  font-size: 0.8em;
+  font-weight: 400;
+  opacity: 0.65;
+}
+
 .frequency-progress-table .frequency-progress-level.is-complete {
   background: linear-gradient(90deg, #a86f00, #e0b83f 45%, #9a6500);
   background-clip: text;
   -webkit-text-fill-color: transparent;
 }
+
+.frequency-progress-table .frequency-progress-level.zipf-category-progress {
+  background: none;
+  -webkit-text-fill-color: currentColor;
+}
+
+.frequency-progress-table .frequency-progress-level.zipf-category-progress.hsk1 { color: var(--hsk1); }
+.frequency-progress-table .frequency-progress-level.zipf-category-progress.hsk2 { color: var(--hsk2); }
+.frequency-progress-table .frequency-progress-level.zipf-category-progress.hsk4 { color: var(--hsk4); }
+.frequency-progress-table .frequency-progress-level.zipf-category-progress.hsk5 { color: var(--hsk5); }
+.frequency-progress-table .frequency-progress-level.zipf-category-progress.hsk6 { color: var(--hsk6); }
+.frequency-progress-table .frequency-progress-level.zipf-category-progress.hsk7-9 { color: var(--hsk7-9); }
 
 .source-citation {
   margin: 0 0 1rem;

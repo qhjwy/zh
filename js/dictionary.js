@@ -1,5 +1,22 @@
 "use strict";
 
+const ZIPF_CATEGORY_HSK_CLASS = Object.freeze({
+  Essential: "zipf-essential",
+  High: "hsk4",
+  Common: "hsk6",
+  Intermediate: "hsk5",
+  Advanced: "hsk1",
+  Rare: "hsk7-9"
+});
+const ZIPF_CATEGORY_ZH = Object.freeze({
+  Essential: "核心",
+  High: "高频",
+  Common: "常用",
+  Intermediate: "中级",
+  Advanced: "高级",
+  Rare: "生僻"
+});
+
 const searchInput = document.querySelector("#search");
 const statusElement = document.querySelector("#status");
 const resultsElement = document.querySelector("#results");
@@ -84,9 +101,11 @@ function render(entries) {
 
     if (entry.adjustedZipf !== null) {
       const adjustedZipf = document.createElement("span");
-      adjustedZipf.className = "hsk-level frequency-rank";
+      adjustedZipf.className = `hsk-level ${
+        ZIPF_CATEGORY_HSK_CLASS[entry.category] ?? "frequency-rank"
+      }`;
       adjustedZipf.title = "Adjusted Zipf · Category";
-      adjustedZipf.textContent = `${entry.classifiers.length ? " · " : " "}${entry.adjustedZipf.toFixed(2)} · ${entry.category}`;
+      adjustedZipf.textContent = `${entry.classifiers.length ? " · " : " "}${entry.adjustedZipf.toFixed(2)} · ${ZIPF_CATEGORY_ZH[entry.category] ?? entry.category}`;
       heading.append(adjustedZipf);
     }
 

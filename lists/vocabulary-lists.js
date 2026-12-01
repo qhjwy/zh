@@ -16,6 +16,22 @@ const PAGE_CONFIG = {
   zimu: { ranked: true, userState: true, knownFilter: "status", hskMembership: true, progress: true },
   boya: { ranked: false, userState: true, knownFilter: "toggle", chapterFilter: true }
 };
+const ZIPF_CATEGORY_HSK_CLASS = Object.freeze({
+  Essential: "zipf-essential",
+  High: "hsk4",
+  Common: "hsk6",
+  Intermediate: "hsk5",
+  Advanced: "hsk1",
+  Rare: "hsk7-9"
+});
+const ZIPF_CATEGORY_ZH = Object.freeze({
+  Essential: "核心",
+  High: "高频",
+  Common: "常用",
+  Intermediate: "中级",
+  Advanced: "高级",
+  Rare: "生僻"
+});
 
 function getLevelInfo(record, page) {
   if (page === "dictionary" || page === "frequency" || page === "zimu") {
@@ -52,6 +68,17 @@ function normalizeRecord(record, page, userWordState) {
   const levelInfo = getLevelInfo(record, page);
   const rawProbability = String(record.Probability ?? record.probability ?? "");
   const probability = page === "zimu" && rawProbability ? Number(rawProbability) : null;
+  const rawAdjustedZipf = String(record.AdjustedZipf ?? record.adjustedZipf ?? "").trim();
+  const adjustedZipf = page === "zimu" && rawAdjustedZipf
+    ? Number(rawAdjustedZipf)
+    : null;
+  const category = String(record.Category ?? record.category ?? "").trim();
+  if (
+    page === "zimu"
+    && (!Number.isFinite(adjustedZipf) || !ZIPF_CATEGORY_HSK_CLASS[category])
+  ) {
+    throw new Error(`Missing or invalid adjusted Zipf score/category for ${word}.`);
+  }
   if (
     page === "zimu"
     && rawProbability
@@ -73,6 +100,8 @@ function normalizeRecord(record, page, userWordState) {
     hskLevels: [],
     frequency: String(record.Frequency ?? record.frequency ?? ""),
     probability,
+    adjustedZipf,
+    category,
     week: String(record["周"] ?? "")
   };
   Object.defineProperties(entry, {
@@ -96,6 +125,7 @@ function startVocabularyPage() {
   const {
     copyText,
     fetchJsonResource,
+    updateAccountAvatar: updateSharedAccountAvatar,
     bindListSearch,
     bindLoginLink,
     createSelectionToolbar,
@@ -279,27 +309,12 @@ function startVocabularyPage() {
   }
 
   function updateAccountAvatar(isSignedIn) {
-    if (!accountAvatar || !accountIcon) return;
-    accountAvatar.hidden = true;
-    accountIcon.hidden = isSignedIn;
-    if (!isSignedIn) return;
-
-    const imageUrl = document.body.dataset.profileImage;
-    if (!imageUrl) return;
-    accountAvatar.onload = () => {
-      if (!activeSession) return;
-      accountAvatar.hidden = false;
-      accountIcon.hidden = true;
-    };
-    accountAvatar.onerror = () => {
-      accountAvatar.hidden = true;
-      accountIcon.hidden = true;
-    };
-    accountAvatar.src = imageUrl;
-    if (accountAvatar.complete && accountAvatar.naturalWidth > 0) {
-      accountAvatar.hidden = false;
-      accountIcon.hidden = true;
-    }
+    updateSharedAccountAvatar({
+      avatar: accountAvatar,
+      icon: accountIcon,
+      isSignedIn,
+      imageUrl: document.body.dataset.profileImage
+    });
   }
 
   async function updateAuthSession(session) {
@@ -834,38 +849,70 @@ function startVocabularyPage() {
 
   function renderFrequencyProgress() {
     if (!frequencyProgressRows) return;
-    const groups = [
-      { label: "一百", limit: 100 },
-      { label: "五百", limit: 500 },
-      { label: "一千", limit: 1_000 },
-      { label: "五千", limit: 5_000 },
-      { label: "一万 - fluency", limit: 10_000 },
-      { label: "五万 - ~all", limit: 50_000 }
-    ];
+    const groups = page === "zimu"
+      ? ["Essential", "High", "Common", "Intermediate", "Advanced"]
+        .map((category) => ({
+          label: `${ZIPF_CATEGORY_ZH[category]} · ${category}`,
+          category
+        }))
+      : [
+        { label: "一百", limit: 100 },
+        { label: "五百", limit: 500 },
+        { label: "一千", limit: 1_000 },
+        { label: "五千", limit: 5_000 },
+        { label: "一万 - fluency", limit: 10_000 },
+        { label: "五万 - ~all", limit: 50_000 }
+      ];
 
     frequencyProgressRows.replaceChildren();
+    let cumulativeCount = 0;
+    let cumulativeKnownCount = 0;
     for (const group of groups) {
-      const groupEntries = entries.slice(0, group.limit);
+      const groupEntries = group.category
+        ? entries.filter((entry) => entry.category === group.category)
+        : entries.slice(0, group.limit);
+      if (group.category) cumulativeCount += groupEntries.length;
       const knownCount = groupEntries.filter((entry) => entry.known).length;
-      const percentage = groupEntries.length
-        ? Math.round((knownCount / groupEntries.length) * 100)
+      if (group.category) cumulativeKnownCount += knownCount;
+      const progressTotal = group.category ? cumulativeCount : groupEntries.length;
+      const progressKnownCount = group.category ? cumulativeKnownCount : knownCount;
+      const percentage = progressTotal
+        ? Math.round((progressKnownCount / progressTotal) * 100)
         : 0;
       const row = document.createElement("tr");
       const levelCell = document.createElement("th");
       levelCell.scope = "row";
       levelCell.className = "frequency-progress-level";
+      if (group.category) {
+        levelCell.classList.add(
+          "zipf-category-progress",
+          ZIPF_CATEGORY_HSK_CLASS[group.category]
+        );
+      }
       if (percentage === 100) levelCell.classList.add("is-complete");
       levelCell.textContent = group.label;
+      if (group.category) {
+        const categoryCount = document.createElement("span");
+        categoryCount.className = "frequency-progress-category-count";
+        categoryCount.textContent = ` · ${groupEntries.length}`;
+        levelCell.append(categoryCount);
+      }
       row.append(levelCell);
 
       const progressCell = document.createElement("td");
       const progress = document.createElement("div");
       progress.className = "hsk-progress-bar frequency-progress-bar";
+      if (group.category) {
+        progress.classList.add(ZIPF_CATEGORY_HSK_CLASS[group.category]);
+      }
       progress.setAttribute("role", "progressbar");
-      progress.setAttribute("aria-label", `${group.label} 已认识词语`);
+      progress.setAttribute(
+        "aria-label",
+        group.category ? `${group.label} 累计已认识词语` : `${group.label} 已认识词语`
+      );
       progress.setAttribute("aria-valuemin", "0");
-      progress.setAttribute("aria-valuemax", String(groupEntries.length));
-      progress.setAttribute("aria-valuenow", String(knownCount));
+      progress.setAttribute("aria-valuemax", String(progressTotal));
+      progress.setAttribute("aria-valuenow", String(progressKnownCount));
       const fill = document.createElement("span");
       fill.className = "hsk-progress-fill";
       fill.style.width = `${percentage}%`;
@@ -876,7 +923,7 @@ function startVocabularyPage() {
 
       const count = document.createElement("div");
       count.className = "hsk-progress-count";
-      count.textContent = `已认识 ${knownCount} / ${groupEntries.length}`;
+      count.textContent = `已认识 ${progressKnownCount} / ${progressTotal}`;
       progressCell.append(progress, count);
       row.append(progressCell);
       frequencyProgressRows.append(row);
@@ -1142,11 +1189,12 @@ function startVocabularyPage() {
       if (frequencyTags) {
         frequencyTags.className = "frequency-entry-tags";
         frequencyTags.append(level);
-        if (page === "zimu" && entry.probability !== null) {
-          const probabilityTag = document.createElement("span");
-          probabilityTag.className = "hsk-level frequency-rank";
-          probabilityTag.textContent = `${Math.round(entry.probability * 100)}%`;
-          frequencyTags.append(probabilityTag);
+        if (page === "zimu") {
+          const adjustedZipfTag = document.createElement("span");
+          adjustedZipfTag.className = `hsk-level ${ZIPF_CATEGORY_HSK_CLASS[entry.category]}`;
+          adjustedZipfTag.title = "Adjusted Zipf · Category";
+          adjustedZipfTag.textContent = `${entry.adjustedZipf.toFixed(2)} · ${ZIPF_CATEGORY_ZH[entry.category]}`;
+          frequencyTags.append(adjustedZipfTag);
         }
         for (const hskLevel of entry.hskLevels) {
           const hskTag = document.createElement("span");
