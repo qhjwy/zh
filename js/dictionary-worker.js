@@ -183,7 +183,7 @@ async function loadDictionary() {
     fetch("../data/hsk.json?v=6"),
     fetch("../data/boya.json?v=3"),
     fetch("../data/frequency.json?v=4"),
-    fetch("../data/zimu.json?v=4")
+    fetch("../data/zimu.json?v=5")
   ]);
   if (!dictionaryResponse.ok) {
     throw new Error(`Could not load cedict.json (HTTP ${dictionaryResponse.status}).`);

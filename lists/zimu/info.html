@@ -11,8 +11,9 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="../../js/user-word-state.js?v=3" defer></script>
   <script src="../known-words-export.js?v=2" defer></script>
+  <script src="../vocabulary-page-account.js?v=1" defer></script>
 </head>
-<body class="dictionary-page about-page vocabulary-list-page zimu-info-page" data-page="zimu"
+<body class="dictionary-page vocabulary-list-page zimu-info-page" data-page="zimu"
       data-root-href="../../"
       data-profile-image="../../images/profile.jpg"
       data-word-mapping-source="../../data/word_mapping.csv?v=1"
@@ -23,13 +24,13 @@
 
   <main class="about-content">
     <p>
-      Imagine two words with nearly identical subtitle frequency ranks. One appears across
-      many films and shows; the other is limited to a few. Adjusted Zipf combines frequency
-      and contextual diversity (CD), then groups words into six learning categories. The
-      table below is the quick guide.
+      The 字幕 word list groups words into six learning categories based on each word's
+      Adjusted Zipf score.
     </p>
-    <h2>Six categories</h2>
-    <p>Adjusted Zipf scores group words into six levels, from Essential to Rare.</p>
+    <p>
+      Higher scores map to more essential categories, while lower
+      scores map to rarer ones.
+    </p>
     <div class="zipf-table-wrap">
       <table class="zipf-article-table zipf-article-table-wide zipf-category-table">
         <colgroup>
@@ -46,19 +47,17 @@
           </tr>
         </thead>
         <tbody>
-          <tr><td>1</td><td><span class="zipf-category-name zipf-essential">核心 · Essential</span></td><td>≥ 6.0</td><td>~100</td><td>Prioritize immediately.</td></tr>
-          <tr><td>2</td><td><span class="zipf-category-name zipf-category-high">高频 · High</span></td><td>5.0 to &lt; 6.0</td><td>~500</td><td>Prioritize in the first month.</td></tr>
+          <tr><td>1</td><td><span class="zipf-category-name zipf-essential">核心 · Essential</span></td><td>≥ 6.0</td><td>~80</td><td>Prioritize immediately.</td></tr>
+          <tr><td>2</td><td><span class="zipf-category-name zipf-category-high">高频 · High</span></td><td>5.0 to &lt; 6.0</td><td>~450</td><td>Prioritize in the first month.</td></tr>
           <tr><td>3</td><td><span class="zipf-category-name zipf-category-common">常用 · Common</span></td><td>4.0 to &lt; 5.0</td><td>~1,500</td><td>Build steadily.</td></tr>
-          <tr><td>4</td><td><span class="zipf-category-name zipf-category-intermediate">中级 · Intermediate</span></td><td>3.0 to &lt; 4.0</td><td>~5,000</td><td>Learn as needs arise.</td></tr>
+          <tr><td>4</td><td><span class="zipf-category-name zipf-category-intermediate">中级 · Intermediate</span></td><td>3.0 to &lt; 4.0</td><td>~4,000</td><td>Learn as needs arise.</td></tr>
           <tr><td>5</td><td><span class="zipf-category-name zipf-category-advanced">高级 · Advanced</span></td><td>2.0 to &lt; 3.0</td><td>~10,000</td><td>Focus on relevant topics.</td></tr>
           <tr><td>6</td><td><span class="zipf-category-name zipf-category-rare">生僻 · Rare</span></td><td>&lt; 2.0</td><td>~100,000</td><td>Learn when useful.</td></tr>
         </tbody>
       </table>
     </div>
     <p>
-      Category counts depend on the corpus. If Frequency is missing or non-positive, or CD
-      is missing or negative, no score or category is assigned. On the 字幕 progress page,
-      Rare is excluded from progress totals.
+      On the 字幕 progress page, 生僻 · Rare is excluded from progress totals.
     </p>
 
     <h2>Two clues behind the score</h2>
@@ -66,48 +65,76 @@
     <ul>
       <li>
         <strong>Frequency</strong> is the word's rank in the corpus: rank 1 is the most
-        frequent word, rank 2 is the second most frequent, and so on. A lower rank means
-        the word is more frequent.
+        frequent word, rank 2 is the second most frequent, and so on. 
       </li>
       <li>
-        <strong>CD (Probability)</strong> is contextual diversity: the proportion of films
-        or TV shows in which the word appears at least once. For example, 1.00 means 100%
-        of contexts and 0.25 means 25%.
+        <strong>Contextual diversity (%)</strong> is the proportion of films
+        or TV shows in which the word appears at least once. For example, 1.00 means the word appears in all movies, and 0.25 means it appears in 25% of the movies.
       </li>
     </ul>
     <p>
-      Frequency measures how much a word occurs overall; CD measures how widely it is
-      distributed across contexts. A word can occur often but be concentrated in a few
+      Frequency measures how much a word occurs overall (volume); CD measures how widely it is
+      distributed across contexts (breadth). A word can occur often but be concentrated in a few
       contexts, or occur less often while appearing across many contexts.
     </p>
 
-    <h2>Why combine both clues?</h2>
     <p>
-      CD alone describes breadth, not volume. A CD of 1.00 means <strong>的</strong> appears
-      in every context, but does not by itself show that it is the most frequent word.
-      Likewise, a CD of 0.25 for <strong>表演</strong> does not show how often it occurs
-      within those contexts. The adjusted score combines the rank-based frequency estimate
+      The adjusted score combines the rank-based frequency estimate
       with CD.
     </p>
 
     <h2>Put the clues together</h2>
-    <p><code>AdjustedZipf = 7.943 − log10(Frequency rank) + log10(CD)</code></p>
+    <p><code>AdjustedZipf = 7.918 − log10(Frequency rank) + log10(CD)</code></p>
     <p>
-      This is equivalent to taking the base-10 logarithm of the rank-based frequency per
-      billion words multiplied by CD. In plain terms, the score discounts words that occur
-      in a smaller share of contexts, then expresses the result on a compact logarithmic
-      scale. The score is rounded to three decimal places in the data and shown to two
-      decimal places on the 词典 page.
+      The first part, <code>7.918 − log10(rank)</code>, estimates how often a word appears
+      per billion words, based only on its rank. The second part, <code>log10(CD)</code>,
+      discounts that estimate by how narrowly the word is spread across films and shows.
     </p>
     <p>
-      A CD of 0 is treated as 0.005 when calculating the score so every entry has a numeric
-      value; these entries are still categorized as Rare.
+      In plain terms, the score is frequency multiplied by CD, expressed on a logarithmic
+      scale. A word scores highly only if it is both frequent and widespread.
+    </p>
+    <p>
+      The score is rounded to three decimal places in the data and shown to two decimal
+      places on the 词典 page.
+    </p>
+
+    <h2>What breadth does to the score</h2>
+    <p>
+      Adding <code>log10(CD)</code> has a simple meaning: a word is scored as if its rank
+      were divided by its CD. A word that appears in half of all films is scored like a word
+      ranked twice as low; one that appears in a tenth of films is scored like a word ranked
+      ten times as low.
+    </p>
+    <div class="zipf-table-wrap">
+      <table class="zipf-article-table">
+        <colgroup>
+          <col class="zipf-cd-column">
+          <col class="zipf-log-column">
+          <col class="zipf-effect-column">
+        </colgroup>
+        <thead>
+          <tr><th scope="col">CD</th><th scope="col">log10(CD)</th><th scope="col">Scored as if ranked</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>1.00</td><td>0.00</td><td>At its real rank</td></tr>
+          <tr><td>0.50</td><td>−0.30</td><td>2× lower</td></tr>
+          <tr><td>0.25</td><td>−0.60</td><td>4× lower</td></tr>
+          <tr><td>0.10</td><td>−1.00</td><td>10× lower</td></tr>
+          <tr><td>0.01</td><td>−2.00</td><td>100× lower</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Words that appear everywhere keep their rank. Words concentrated in a few films, such
+      as character names or show-specific terms, are pushed down, because a learner is
+      unlikely to meet them elsewhere.
     </p>
 
     <h2>A side-by-side example</h2>
     <p>
-      Compare 表演 and 正在: their frequency ranks are nearly the same, but 正在 appears
-      across more subtitle contexts.
+      Compare 比赛 and 情况: their frequency ranks are nearly the same, and 比赛 is even
+      slightly more frequent. But 情况 appears in more than twice as many films.
     </p>
     <div class="zipf-table-wrap">
       <table class="zipf-article-table zipf-article-table-wide">
@@ -122,29 +149,26 @@
         <thead>
           <tr>
             <th scope="col">Word</th><th scope="col">Rank</th><th scope="col">CD</th>
-            <th scope="col">Unadjusted Zipf</th><th scope="col">Adjusted Zipf</th><th scope="col">Category</th>
+            <th scope="col">Scored as if ranked</th><th scope="col">Adjusted Zipf</th><th scope="col">Category</th>
           </tr>
         </thead>
         <tbody>
-          <tr><td>的</td><td>1</td><td>1.00</td><td>7.943</td><td>7.943</td><td>核心 · Essential</td></tr>
-          <tr><td>我</td><td>2</td><td>1.00</td><td>7.642</td><td>7.642</td><td>核心 · Essential</td></tr>
-          <tr><td>表演</td><td>500</td><td>0.25</td><td>5.244</td><td>4.642</td><td>常用 · Common</td></tr>
-          <tr><td>正在</td><td>501</td><td>0.54</td><td>5.243</td><td>4.976</td><td>常用 · Common</td></tr>
+          <tr><td>比赛</td><td>331</td><td>0.29</td><td>~1,141</td><td>4.861</td><td>常用 · Common</td></tr>
+          <tr><td>情况</td><td>333</td><td>0.66</td><td>~505</td><td>5.215</td><td>高频 · High</td></tr>
         </tbody>
       </table>
     </div>
     <p>
-      Scores round to the nearest thousandth, so 正在 is 4.976 (shown as 4.98), not
-      truncated to 4.975. Its broader CD gives it a higher adjusted score than 表演.
+      比赛 tends to cluster in films and shows about sports and competitions, so it is
+      scored as if it were ranked around 1,141st and drops to 常用 · Common. 情况 is used
+      across all kinds of stories, so it stays in 高频 · High, even though it ranks
+      slightly lower by frequency alone.
     </p>
 
     <h2>How to read the scale</h2>
     <p>
-      The rank-based Zipf estimate is <code>Zipf = 7.943 − log10(rank)</code>. The constant
-      comes from the harmonic normalizer for a 50,000-word vocabulary:
-      <code>H₅₀₀₀₀ ≈ ln(50,000) + 0.5772 ≈ 11.397</code>, with
-      <code>7.943 ≈ log10(10⁹ / H₅₀₀₀₀)</code>. This puts the estimate on a per-billion-word
-      scale.
+      Before the CD adjustment, each score corresponds to an approximate number of
+      occurrences per billion words. Each step of 1.0 is a factor of ten.
     </p>
     <div class="zipf-table-wrap">
       <table class="zipf-article-table">
@@ -157,13 +181,13 @@
           <tr><th scope="col">Zipf</th><th scope="col">Approx. occurrences per billion</th><th scope="col">Rough rank</th></tr>
         </thead>
         <tbody>
-          <tr><td>8.0</td><td>100,000,000</td><td>#1</td></tr>
-          <tr><td>7.0</td><td>10,000,000</td><td>~#9</td></tr>
-          <tr><td>6.0</td><td>1,000,000</td><td>~#88</td></tr>
-          <tr><td>5.0</td><td>100,000</td><td>~#877</td></tr>
-          <tr><td>4.0</td><td>10,000</td><td>~#8,770</td></tr>
-          <tr><td>3.0</td><td>1,000</td><td>~#87,700</td></tr>
-          <tr><td>2.0</td><td>100</td><td>~#877,000</td></tr>
+          <tr><td>7.92</td><td>83,000,000</td><td>#1</td></tr>
+          <tr><td>7.0</td><td>10,000,000</td><td>~#8</td></tr>
+          <tr><td>6.0</td><td>1,000,000</td><td>~#83</td></tr>
+          <tr><td>5.0</td><td>100,000</td><td>~#828</td></tr>
+          <tr><td>4.0</td><td>10,000</td><td>~#8,280</td></tr>
+          <tr><td>3.0</td><td>1,000</td><td>~#82,800</td></tr>
+          <tr><td>2.92</td><td>830</td><td>#99,121 (last)</td></tr>
         </tbody>
       </table>
     </div>
@@ -172,41 +196,41 @@
       corresponds to about one occurrence per 100,000 tokens. These are scale intuitions,
       not exact predictions for every word.
     </p>
-
-    <h2>Why adjust CD on a logarithmic scale?</h2>
     <p>
-      Zipf is already logarithmic, so adding <code>log10(CD)</code> applies a multiplicative
-      discount to the underlying frequency estimate:
-    </p>
-    <div class="zipf-table-wrap">
-      <table class="zipf-article-table">
-        <colgroup>
-          <col class="zipf-cd-column">
-          <col class="zipf-log-column">
-          <col class="zipf-effect-column">
-        </colgroup>
-        <thead>
-          <tr><th scope="col">CD</th><th scope="col">log10(CD)</th><th scope="col">Score effect</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>1.00</td><td>0.00</td><td>No change</td></tr>
-          <tr><td>0.50</td><td>−0.30</td><td>Small decrease</td></tr>
-          <tr><td>0.25</td><td>−0.60</td><td>Moderate decrease</td></tr>
-          <tr><td>0.10</td><td>−1.00</td><td>Large decrease</td></tr>
-          <tr><td>0.01</td><td>−2.00</td><td>Very large decrease</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <p>
-      Adding CD directly would have only a small effect on a score around 1–8.
-      <code>log10(CD)</code> keeps the adjustment proportional to the logarithmic scale.
+      Without the CD adjustment, no word could score below 2.92, the score of the last rank.
+      Every word in 生僻 · Rare is there because it appears in few contexts, not only
+      because it is infrequent.
     </p>
 
-    <h2>What 词典 displays</h2>
+    <h2>Words with a CD of 0</h2>
     <p>
-      The main 词典 shows the rounded AdjustedZipf score and category instead of a
-      percentage badge, and sorts matching entries by score from highest to lowest. The raw
-      Frequency and CD columns remain in the data; they are not shown in the main entry view.
+      Some entries have a CD of 0.00. This doesn't mean they never appear: every ranked word
+      appears somewhere, just in so few films that its CD rounds to 0.00.
+    </p>
+    <p>
+      For the score, these entries use 0.005, the largest value that rounds to 0.00, so
+      their score is an upper bound. Because they appear in fewer than 1 in 200 films, they
+      are always categorized as 生僻 · Rare, whatever their score.
+    </p>
+
+    <h2>Where 7.918 comes from</h2>
+    <p>
+      Zipf's law says a word's frequency is roughly proportional to 1 / rank: the second
+      word appears about half as often as the first, the third about a third as often, and
+      so on. To turn these proportions into actual shares of all text, they must add up to
+      100%, so each one is divided by their total:
+    </p>
+    <p><code>H = 1 + 1/2 + 1/3 + … + 1/99,121 ≈ ln(99,121) + 0.5772 ≈ 12.081</code></p>
+    <p>
+      A word's estimated frequency per billion words is then <code>10⁹ / (rank × H)</code>.
+      Taking the logarithm gives <code>log10(10⁹ / H) − log10(rank) = 7.918 − log10(rank)</code>.
+    </p>
+    <p>
+      Measuring per billion words is a convention from word-frequency research, chosen so
+      that real words score roughly between 1 and 8. The constant shifts every score by the
+      same amount, so it never changes the order of words. The estimate also assumes the
+      list follows Zipf's law exactly, which real text only approximately does, so the
+      per-billion figures are approximate.
     </p>
 
   </main>

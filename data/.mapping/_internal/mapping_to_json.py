@@ -146,7 +146,7 @@ def adjusted_zipf_columns(record):
     zero_probability = probability == 0
     probability = max(probability, 0.005)
     score = round(
-        7.943 - math.log10(frequency) + math.log10(probability),
+        7.918 - math.log10(frequency) + math.log10(probability),
         3
     )
     if zero_probability:
