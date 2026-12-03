@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>About · 中文词典</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text x=%2250%25%22 y=%2250%25%22 dominant-baseline=%22central%22 text-anchor=%22middle%22 font-family=%22system-ui,sans-serif%22 font-weight=%22bold%22 font-size=%2260%22 fill=%22%23d35400%22>zh</text></svg>">
   <link rel="stylesheet" href="../css/style.css">
 </head>
 <body class="dictionary-page about-page">
@@ -11,45 +12,70 @@
     <h1 class="dict-title"><span class="title-main">About</span></h1>
   </header>
 
-  <main class="about-content">
-    <p><a href="../index.html">Back to dictionary</a></p>
-
-    <h2>Dictionary data</h2>
+  <main class="about-content about-overview">
+    <h2><span>词典 · Dictionary</span><a href="../index.html">→ 前往</a></h2>
     <p>
-      Dictionary entries are based on
+      This is the main page for looking up Chinese words and their definitions.
+    </p>
+    <p>
+      Source: Dictionary entries are based on
       <a href="https://cc-cedict.org/" target="_blank" rel="noopener noreferrer">CC-CEDICT</a>,
       licensed under
       <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>.
     </p>
 
-    <h2>Frequency data</h2>
+    <h2><span>[ 收藏 ] · Saved</span><a href="../lists/saved/">→ 前往</a></h2>
     <p>
-      Frequency ranks come from the
+      This page is your personal collection of words to review, with rank sorting and daily-use estimates.
+      <a href="daily-use.html">Learn how the daily-use estimate is calculated</a>.
+    </p>
+    <p>
+      Source: Frequency ranks come from the
       <a href="https://github.com/liangqi/chinese-frequency-word-list/tree/master" target="_blank" rel="noopener noreferrer">Chinese Frequency Word List</a>.
-      The Saved page uses these ranks to estimate daily use:
-      <a href="daily-use.html">how the daily-use estimate is calculated</a>.
+      Subtitle ranks and probabilities come from
+      <a href="https://www.ugent.be/pp/experimentele-psychologie/en/research/documents/subtlexch"
+         target="_blank" rel="noopener noreferrer">SUBTLEX-CH</a>.
     </p>
 
-    <h2>HSK and Boya lists</h2>
+    <h2><span>[ 文本分析 ] · Text analysis</span><a href="../text-analyzer/">→ 前往</a></h2>
     <p>
-      The site also uses HSK and Boya vocabulary lists to organize and filter words
-      on their respective pages. HSK levels are also shown on matching dictionary entries.
+      This page segments Chinese text and highlights matching words by 字幕 category or HSK level.
+    </p>
+    <p>
+      Sources: tokenization uses <code>jieba-wasm</code> and the site's stopword lists.
+      Highlighting uses subtitle and HSK vocabulary data.
     </p>
 
-    <h2>字幕 frequency data</h2>
+    <h2><span>[ 字幕 ] · Subtitles</span><a href="../lists/zimu/">→ 前往</a></h2>
     <p>
-      <strong>Cai, Q., &amp; Brysbaert, M.</strong> (2010).
-      SUBTLEX-CH: Chinese Word and Character Frequencies Based on Film Subtitles.
-      <em>Plos ONE, 5(6), e10729.</em>
+      This is a <strong>word list</strong> ranked by frequency in subtitles. 词典 shows an adjusted Zipf score
+      based on subtitle frequency rank and contextual diversity (CD);
+      <a href="../lists/zimu/info.html">learn how the score is calculated</a>.
+    </p>
+    <p>
+      Source: Cai, Q., &amp; Brysbaert, M. (2010), SUBTLEX-CH:
+      Chinese Word and Character Frequencies Based on Film Subtitles,
+      <em>PLoS ONE, 5(6), e10729.</em>
       <a href="https://www.ugent.be/pp/experimentele-psychologie/en/research/documents/subtlexch"
          target="_blank" rel="noopener noreferrer">Source and downloads</a>.
     </p>
 
-    <h2>CD-adjusted Zipf score</h2>
+    <h2><span>[ HSK ] · HSK vocabulary</span><a href="../lists/hsk/">→ 前往</a></h2>
     <p>
-      The main Cidian combines a word's frequency rank with its contextual diversity
-      (CD) across subtitle contexts. Its entry badge shows the resulting score and
-      category. <a href="cd-adjusted-zipf.html">Learn how the score is calculated</a>.
+      This is a <strong>word list</strong> organized by level with learning progress;
+      matching levels also appear on 词典 entries.
+    </p>
+    <p>
+      Source: vocabulary comes from the HSK books.
+    </p>
+
+    <h2><span>[ 博雅 ] · Boya</span><a href="../lists/boya/">→ 前往</a></h2>
+    <p>
+      This is a <strong>word list</strong> from the Chinese textbook series, organized
+      by level and week.
+    </p>
+    <p>
+      Source: vocabulary comes from the Boya Chinese textbook series.
     </p>
 
   </main>

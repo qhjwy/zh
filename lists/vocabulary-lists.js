@@ -1022,6 +1022,7 @@ function startVocabularyPage() {
   if (viewLinks.length) {
     for (const link of viewLinks) {
       link.addEventListener("click", (event) => {
+        if (!link.hash) return;
         event.preventDefault();
         if (window.location.hash !== link.hash) {
           window.history.pushState(null, "", link.hash);

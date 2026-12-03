@@ -273,6 +273,30 @@ th:last-child {
   font-family: system-ui, -apple-system, sans-serif;
 }
 
+.zimu-info-page .about-content {
+  margin-top: 2rem;
+  line-height: 1.6;
+}
+
+.about-overview > h2 {
+  margin-top: 2rem;
+  font-size: 1.2rem;
+}
+
+.about-overview > h2 > span {
+  padding: 0.15em 0.4em;
+  background: #f8e3d9;
+  color: #1f2933;
+}
+
+.about-overview > h2 > a {
+  margin-left: 0.45rem;
+  background: none;
+  color: #1f2933;
+  font-size: 0.75em;
+  font-weight: 400;
+}
+
 .zipf-table-wrap {
   overflow-x: auto;
 }
@@ -302,6 +326,11 @@ th:last-child {
 .zipf-article-table th,
 .zipf-article-table td {
   padding: 0.6rem 0.5rem;
+}
+
+.zipf-article-table td,
+.zipf-article-table td:first-child {
+  font-size: 0.9rem;
 }
 
 .zipf-article-table th {

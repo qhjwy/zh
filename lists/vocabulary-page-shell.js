@@ -10,7 +10,11 @@ const LIST_PAGES = [
 const PAGE_VIEWS = {
   frequency: [{ id: "list", label: "清单" }, { id: "progress", label: "进度" }],
   hsk: [{ id: "list", label: "清单" }, { id: "progress", label: "进度" }],
-  zimu: [{ id: "list", label: "清单" }, { id: "progress", label: "进度" }]
+  zimu: [
+    { id: "list", label: "清单" },
+    { id: "progress", label: "进度" },
+    { id: "info", label: "信息" }
+  ]
 };
 
 function createShellLink(label, href, isCurrent) {
@@ -64,11 +68,15 @@ function mountVocabularyPageShell() {
     const viewNavigation = document.createElement("nav");
     viewNavigation.className = "list-view-nav";
     viewNavigation.setAttribute("aria-label", `${page} views`);
-    const activeView = window.location.hash.slice(1) || "list";
+    const isZimuInfoPage = page === "zimu" && window.location.pathname.endsWith("/info.html");
+    const activeView = isZimuInfoPage ? "info" : window.location.hash.slice(1) || "list";
     for (const view of views) {
+      let href = `#${view.id}`;
+      if (page === "zimu" && view.id === "info") href = "info.html";
+      if (isZimuInfoPage && view.id !== "info") href = `index.html#${view.id}`;
       viewNavigation.append(createShellLink(
         view.label,
-        `#${view.id}`,
+        href,
         view.id === activeView
       ));
     }
