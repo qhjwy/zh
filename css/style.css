@@ -763,6 +763,15 @@ th:last-child {
   white-space: pre-wrap;
 }
 
+.text-analyzer-results .text-analyzer-paragraph {
+  margin: 0 0 0.65em;
+  text-indent: 2em;
+}
+
+.text-analyzer-results .text-analyzer-paragraph:last-child {
+  margin-bottom: 0;
+}
+
 .text-analyzer-word-list {
   margin-top: 4rem;
   padding-top: 1.25rem;
@@ -778,6 +787,10 @@ th:last-child {
   margin: 0 0 0.75rem;
   color: #666;
   font-size: 0.85rem;
+}
+
+.text-analyzer-word-list-sort {
+  margin-bottom: 0.75rem;
 }
 
 .text-analyzer-unknown-word {

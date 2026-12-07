@@ -18,6 +18,7 @@ const ZIMU_CATEGORIES = Object.freeze({
 });
 const ZIMU_CATEGORY_ORDER = Object.keys(ZIMU_CATEGORIES);
 const JIEBA_MODULE_URL = "https://cdn.jsdelivr.net/npm/jieba-wasm@2.4.0/+esm";
+const CUSTOM_STOPWORD_HINT_FREQUENCY = 1000;
 const {
   fetchJsonResource,
   fetchTextResource,
@@ -36,6 +37,7 @@ const status = document.querySelector("#text-analyzer-status");
 const results = document.querySelector("#text-analyzer-results");
 const wordList = document.querySelector("#text-analyzer-word-list");
 const wordRows = document.querySelector("#text-analyzer-word-rows");
+const wordSortSelect = document.querySelector("#text-analyzer-word-sort");
 const accountLink = document.querySelector("#hsk-account-link");
 const accountConnection = document.querySelector("#account-connection");
 const accountAvatar = document.querySelector("#account-avatar");
@@ -52,9 +54,11 @@ let stopwords = new Set();
 let wordIdsByWord = new Map();
 let hskEntriesByWord = new Map();
 let cedictEntriesByWord = new Map();
+let segmentationWords = new Set();
 let zimuRecordById = new Map();
 let definitionsById = new Map();
 let retainedWordListEntries = new Map();
+let currentWordListWords = [];
 let activeWord = null;
 let activeSession = null;
 
@@ -110,6 +114,59 @@ function parseStopwords(text) {
       .map((word) => word.trim())
       .filter(Boolean)
   );
+}
+
+function hasVocabularyEntry(word) {
+  return wordIdsByWord.has(word)
+    || hskEntriesByWord.has(word)
+    || cedictEntriesByWord.has(word);
+}
+
+function splitUnknownToken(word) {
+  if (hasVocabularyEntry(word) || stopwords.has(word)) return [word];
+
+  const characters = Array.from(word);
+  if (characters.length < 2) return [word];
+
+  const bestPaths = Array(characters.length + 1).fill(null);
+  bestPaths[characters.length] = {
+    segments: [],
+    vocabularyCharacters: 0,
+    hasMultiCharacterVocabulary: false
+  };
+  for (let start = characters.length - 1; start >= 0; start -= 1) {
+    for (let end = start + 1; end <= characters.length; end += 1) {
+      const segment = characters.slice(start, end).join("");
+      const remaining = bestPaths[end];
+      if (!segmentationWords.has(segment) || !remaining) continue;
+
+      const vocabularyCharacters = remaining.vocabularyCharacters
+        + (hasVocabularyEntry(segment) ? characters.slice(start, end).length : 0);
+      const segments = [segment, ...remaining.segments];
+      const hasMultiCharacterVocabulary = remaining.hasMultiCharacterVocabulary
+        || (hasVocabularyEntry(segment) && end - start > 1);
+      const current = bestPaths[start];
+      if (
+        !current
+        || vocabularyCharacters > current.vocabularyCharacters
+        || (vocabularyCharacters === current.vocabularyCharacters
+          && segments.length < current.segments.length)
+      ) {
+        bestPaths[start] = {
+          segments,
+          vocabularyCharacters,
+          hasMultiCharacterVocabulary
+        };
+      }
+    }
+  }
+
+  const path = bestPaths[0];
+  return path?.segments.length > 1
+    && path.vocabularyCharacters > 0
+    && path.hasMultiCharacterVocabulary
+    ? path.segments
+    : [word];
 }
 
 function buildCedictDefinitionsById(records) {
@@ -230,7 +287,7 @@ function getWordDetails(word, hskEntries, unknownHskEntries, cedictEntries, word
   return { word, definitions, pinyin };
 }
 
-function appendAnalyzedWord(fragment, word, highlightedWords) {
+function appendAnalyzedWord(fragment, word, highlightedWords, appearanceOrder) {
   if (stopwords.has(word)) {
     fragment.append(document.createTextNode(word));
     return;
@@ -300,8 +357,10 @@ function appendAnalyzedWord(fragment, word, highlightedWords) {
     cedictEntries,
     wordIds
   );
+  const existingWord = highlightedWords.get(word);
   highlightedWords.set(word, {
     ...details,
+    appearanceOrder: existingWord?.appearanceOrder ?? appearanceOrder,
     pinyin: uniqueStrings([
       ...details.pinyin,
       ...zimuRecords.map((record) => record.pinyin)
@@ -336,13 +395,12 @@ function getHskLevelClass(entries) {
     : `hsk${Math.min(...levels)}`;
 }
 
-function analyzeText(text) {
-  if (!jiebaTag) throw new Error("Jieba is not ready.");
+function appendAnalyzedParagraph(text, sourceOffset, fragment, highlightedWords) {
+  const paragraph = document.createElement("p");
+  paragraph.className = "text-analyzer-paragraph";
   const tokens = jiebaTag(text, true);
   if (!Array.isArray(tokens)) throw new Error("Jieba returned invalid token data.");
 
-  const fragment = document.createDocumentFragment();
-  const highlightedWords = new Map();
   let cursor = 0;
   for (const token of tokens) {
     const word = String(token.word ?? "");
@@ -351,11 +409,38 @@ function analyzeText(text) {
     if (start < cursor) {
       throw new Error(`Could not align Jieba token "${word}" with the source text.`);
     }
-    fragment.append(document.createTextNode(text.slice(cursor, start)));
-    appendAnalyzedWord(fragment, word, highlightedWords);
+    paragraph.append(document.createTextNode(text.slice(cursor, start)));
+    const segments = splitUnknownToken(word);
+    let segmentCursor = start;
+    for (const segment of segments) {
+      appendAnalyzedWord(
+        paragraph,
+        segment,
+        highlightedWords,
+        sourceOffset + segmentCursor
+      );
+      segmentCursor += segment.length;
+    }
     cursor = start + word.length;
   }
-  fragment.append(document.createTextNode(text.slice(cursor)));
+  paragraph.append(document.createTextNode(text.slice(cursor)));
+  fragment.append(paragraph);
+}
+
+function analyzeText(text) {
+  if (!jiebaTag) throw new Error("Jieba is not ready.");
+
+  const fragment = document.createDocumentFragment();
+  const highlightedWords = new Map();
+  const parts = text.split(/(\r?\n+)/);
+  let sourceOffset = 0;
+  for (let index = 0; index < parts.length; index += 2) {
+    const paragraph = parts[index];
+    if (paragraph.trim()) {
+      appendAnalyzedParagraph(paragraph, sourceOffset, fragment, highlightedWords);
+    }
+    sourceOffset += paragraph.length + (parts[index + 1]?.length ?? 0);
+  }
   return { fragment, highlightedWords: [...highlightedWords.values()] };
 }
 
@@ -416,18 +501,25 @@ function renderText() {
   for (const [word, entry] of retainedWordListEntries) {
     if (!wordsForList.has(word)) wordsForList.set(word, entry);
   }
-  renderHighlightedWords([...wordsForList.values()]);
+  currentWordListWords = [...wordsForList.values()];
+  renderHighlightedWords(currentWordListWords);
 }
 
 function updateAnalyzeButtonState() {
   analyzeButton.disabled = !jiebaTag || !textInput.value.trim();
 }
 
+function sortHighlightedWords(words, sortMode) {
+  return [...words].sort(sortMode === "appearance"
+    ? (a, b) => a.appearanceOrder - b.appearanceOrder
+    : (a, b) => (
+      (b.zimuScore ?? -Infinity) - (a.zimuScore ?? -Infinity)
+      || a.word.localeCompare(b.word, "zh")
+    ));
+}
+
 function renderHighlightedWords(words) {
-  const sortedWords = [...words].sort((a, b) => (
-    (b.zimuScore ?? -Infinity) - (a.zimuScore ?? -Infinity)
-    || a.word.localeCompare(b.word, "zh")
-  ));
+  const sortedWords = sortHighlightedWords(words, wordSortSelect.value);
   const fragment = document.createDocumentFragment();
   for (const word of sortedWords) {
     const entry = document.createElement("article");
@@ -553,6 +645,9 @@ document.querySelectorAll(".text-analyzer-filters input[type='radio']").forEach(
   });
 });
 updateColorLegend();
+wordSortSelect.addEventListener("change", () => {
+  renderHighlightedWords(currentWordListWords);
+});
 filterToggleButton.addEventListener("click", () => {
   const showFilters = filterPanel.hidden;
   filterPanel.hidden = !showFilters;
@@ -566,6 +661,7 @@ redoButton.addEventListener("click", () => {
   wordRows.replaceChildren();
   wordList.hidden = true;
   retainedWordListEntries.clear();
+  currentWordListWords = [];
   filterToggleButton.hidden = true;
   filterToggleButton.textContent = "显示筛选";
   filterToggleButton.setAttribute("aria-expanded", "false");
@@ -634,11 +730,18 @@ async function startTextAnalyzer() {
     if (typeof jieba.default !== "function" || typeof jieba.tag !== "function") {
       throw new Error("The Jieba browser module is invalid.");
     }
+    if (typeof jieba.add_word !== "function") {
+      throw new Error("The Jieba browser module does not support custom word hints.");
+    }
+    const customStopwordSet = parseStopwords(customStopwords);
     await jieba.default();
+    for (const word of customStopwordSet) {
+      jieba.add_word(word, CUSTOM_STOPWORD_HINT_FREQUENCY);
+    }
     jiebaTag = jieba.tag;
     stopwords = new Set([
       ...parseStopwords(baseStopwords),
-      ...parseStopwords(customStopwords)
+      ...customStopwordSet
     ]);
     ({
       wordIdsByWord,
@@ -646,6 +749,12 @@ async function startTextAnalyzer() {
       cedictEntriesByWord
     } = buildWordIndices(hskRecords, cedictRecords, wordMapping));
     zimuRecordById = buildZimuIndex(zimuRecords);
+    segmentationWords = new Set([
+      ...wordIdsByWord.keys(),
+      ...hskEntriesByWord.keys(),
+      ...cedictEntriesByWord.keys(),
+      ...stopwords
+    ]);
 
     if (!supabaseClient) {
       setStatus("无法连接账户服务；可以继续使用，但已认识词语状态不可用。", true);
