@@ -361,6 +361,7 @@ function appendAnalyzedWord(fragment, word, highlightedWords, appearanceOrder) {
   highlightedWords.set(word, {
     ...details,
     appearanceOrder: existingWord?.appearanceOrder ?? appearanceOrder,
+    frequency: (existingWord?.frequency ?? 0) + 1,
     pinyin: uniqueStrings([
       ...details.pinyin,
       ...zimuRecords.map((record) => record.pinyin)
@@ -510,83 +511,134 @@ function updateAnalyzeButtonState() {
 }
 
 function sortHighlightedWords(words, sortMode) {
-  return [...words].sort(sortMode === "appearance"
-    ? (a, b) => a.appearanceOrder - b.appearanceOrder
-    : (a, b) => (
+  return [...words].sort((a, b) => {
+    const groupOrder = (word) => (
+      !word.definitions.length ? 2 : word.zimuScore === null ? 1 : 0
+    );
+    const groupDifference = groupOrder(a) - groupOrder(b);
+    if (groupDifference) return groupDifference;
+
+    if (sortMode === "frequency") {
+      return b.frequency - a.frequency
+        || a.appearanceOrder - b.appearanceOrder
+        || a.word.localeCompare(b.word, "zh");
+    }
+    if (sortMode === "appearance") {
+      return a.appearanceOrder - b.appearanceOrder
+        || a.word.localeCompare(b.word, "zh");
+    }
+    return (
       (b.zimuScore ?? -Infinity) - (a.zimuScore ?? -Infinity)
       || a.word.localeCompare(b.word, "zh")
-    ));
+    );
+  });
 }
 
 function renderHighlightedWords(words) {
   const sortedWords = sortHighlightedWords(words, wordSortSelect.value);
-  const fragment = document.createDocumentFragment();
+  const groups = [
+    { key: "scored", title: "有字幕分类", words: [] },
+    { key: "unscored", title: "无字幕分类", words: [] },
+    { key: "undefined", title: "暂无释义", words: [] }
+  ];
+  const expandedGroups = new Map(
+    [...wordRows.querySelectorAll(".text-analyzer-word-group")].map((group) => [
+      group.dataset.group,
+      group.open
+    ])
+  );
   for (const word of sortedWords) {
-    const entry = document.createElement("article");
-    entry.className = "entry";
-    const heading = document.createElement("div");
-    heading.className = "dictionary-entry-heading";
+    const group = !word.definitions.length
+      ? groups[2]
+      : word.zimuScore === null
+        ? groups[1]
+        : groups[0];
+    group.words.push(word);
+  }
+  const fragment = document.createDocumentFragment();
+  for (const group of groups) {
+    if (!group.words.length) continue;
 
-    const wordLabel = document.createElement("span");
-    wordLabel.className = "word";
-    wordLabel.textContent = word.word;
-    heading.append(wordLabel, " ");
+    const groupDetails = document.createElement("details");
+    groupDetails.className = "text-analyzer-word-group";
+    groupDetails.dataset.group = group.key;
+    groupDetails.open = expandedGroups.get(group.key) ?? true;
+    const groupSummary = document.createElement("summary");
+    const groupLabel = document.createElement("span");
+    groupLabel.textContent = group.title;
+    groupSummary.append(groupLabel);
+    groupDetails.append(groupSummary);
 
-    if (word.pinyin.length) {
-      const pinyin = document.createElement("span");
-      pinyin.className = "pinyin";
-      pinyin.textContent = `[${word.pinyin.map((value) => (
-        window.convertPinyin(value.replace(/([1-5])(?=[a-züv:])/gi, "$1 "))
-      )).join(" / ")}]`;
-      heading.append(pinyin);
-    }
+    const groupRows = document.createElement("div");
+    for (const word of group.words) {
+      const entry = document.createElement("article");
+      entry.className = "entry";
+      const heading = document.createElement("div");
+      heading.className = "dictionary-entry-heading";
 
-    if (word.zimuScore !== null) {
-      const score = document.createElement("span");
-      score.className = `hsk-level ${ZIMU_CATEGORIES[word.zimuCategory].className}`;
-      score.textContent = `${word.zimuScore.toFixed(2)} · ${ZIMU_CATEGORIES[word.zimuCategory].label}`;
-      heading.append(score);
-    }
-    for (const level of word.hskLevels) {
-      const badge = document.createElement("span");
-      badge.className = `hsk-level ${level.toLowerCase()}`;
-      badge.textContent = level;
-      heading.append(badge);
-    }
-    if (word.wId) {
-      const state = userWordState?.get(word.wId) ?? { known: false, saved: false };
-      const disabled = !supabaseClient || !activeSession || !userWordState?.ready;
-      const actions = document.createElement("div");
-      actions.className = "dictionary-entry-actions";
-      let knownToggle;
-      knownToggle = window.vocabularyListUi.createKnownToggle({
-        word: word.word,
-        known: state.known,
-        disabled,
-        onToggle: () => toggleWordFlag(word, "known", knownToggle)
-      });
-      const savedToggle = window.vocabularyListUi.createSavedToggle({
-        word: word.word,
-        saved: state.saved,
-        disabled,
-        useIcon: true,
-        onToggle: () => toggleWordFlag(word, "saved", savedToggle)
-      });
-      savedToggle.classList.add("dictionary-save-button");
-      actions.append(knownToggle, savedToggle);
-      entry.append(actions);
-    }
-    entry.append(heading);
+      const wordLabel = document.createElement("span");
+      wordLabel.className = "word";
+      wordLabel.textContent = word.word;
+      heading.append(wordLabel, " ");
 
-    const definitions = document.createElement("div");
-    definitions.className = "defs";
-    for (const definition of word.definitions.length ? word.definitions : ["暂无释义"]) {
-      const chip = document.createElement("span");
-      chip.textContent = definition;
-      definitions.append(chip, " ");
+      if (word.pinyin.length) {
+        const pinyin = document.createElement("span");
+        pinyin.className = "pinyin";
+        pinyin.textContent = `[${word.pinyin.map((value) => (
+          window.convertPinyin(value.replace(/([1-5])(?=[a-züv:])/gi, "$1 "))
+        )).join(" / ")}]`;
+        heading.append(pinyin);
+      }
+
+      if (word.zimuScore !== null) {
+        const score = document.createElement("span");
+        score.className = `hsk-level ${ZIMU_CATEGORIES[word.zimuCategory].className}`;
+        score.textContent = `${word.zimuScore.toFixed(2)} · ${ZIMU_CATEGORIES[word.zimuCategory].label}`;
+        heading.append(score);
+      }
+      for (const level of word.hskLevels) {
+        const badge = document.createElement("span");
+        badge.className = `hsk-level ${level.toLowerCase()}`;
+        badge.textContent = level;
+        heading.append(badge);
+      }
+      if (word.wId) {
+        const state = userWordState?.get(word.wId) ?? { known: false, saved: false };
+        const disabled = !supabaseClient || !activeSession || !userWordState?.ready;
+        const actions = document.createElement("div");
+        actions.className = "dictionary-entry-actions";
+        let knownToggle;
+        knownToggle = window.vocabularyListUi.createKnownToggle({
+          word: word.word,
+          known: state.known,
+          disabled,
+          onToggle: () => toggleWordFlag(word, "known", knownToggle)
+        });
+        const savedToggle = window.vocabularyListUi.createSavedToggle({
+          word: word.word,
+          saved: state.saved,
+          disabled,
+          useIcon: true,
+          onToggle: () => toggleWordFlag(word, "saved", savedToggle)
+        });
+        savedToggle.classList.add("dictionary-save-button");
+        actions.append(knownToggle, savedToggle);
+        entry.append(actions);
+      }
+      entry.append(heading);
+
+      const definitions = document.createElement("div");
+      definitions.className = "defs";
+      for (const definition of word.definitions.length ? word.definitions : ["暂无释义"]) {
+        const chip = document.createElement("span");
+        chip.textContent = definition;
+        definitions.append(chip, " ");
+      }
+      entry.append(definitions);
+      groupRows.append(entry);
     }
-    entry.append(definitions);
-    fragment.append(entry);
+    groupDetails.append(groupRows);
+    fragment.append(groupDetails);
   }
   wordRows.replaceChildren(fragment);
   wordList.hidden = sortedWords.length === 0;

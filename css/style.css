@@ -793,6 +793,25 @@ th:last-child {
   margin-bottom: 0.75rem;
 }
 
+.text-analyzer-word-group {
+  margin-bottom: 0.75rem;
+}
+
+.text-analyzer-word-group > summary {
+  margin: 1.5rem 0 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #e6e6e6;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.text-analyzer-word-group > summary > span {
+  padding: 0.15em 0.4em;
+  background: #f8e3d9;
+  color: #1f2933;
+}
+
 .text-analyzer-unknown-word {
   margin: 0;
   padding: 0;
