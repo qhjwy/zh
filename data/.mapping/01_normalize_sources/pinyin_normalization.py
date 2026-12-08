@@ -143,7 +143,12 @@ def apply_final_neutral_forms(word, pinyin, neutral_forms, own_neutral_forms):
     return pinyin
 
 
-def export_workbook(workbook_name, source_id_column, output_name):
+def export_workbook(
+    workbook_name,
+    source_id_column,
+    output_name,
+    pinyin_overrides=None,
+):
     workbook_path = WORKBOOK_DIR / workbook_name
     if not workbook_path.is_file():
         raise FileNotFoundError(f"Excel workbook not found: {workbook_path}")
@@ -156,6 +161,17 @@ def export_workbook(workbook_name, source_id_column, output_name):
             f"{workbook_path.name} is missing columns: "
             f"{', '.join(sorted(missing_columns))}"
         )
+
+    if pinyin_overrides:
+        source_ids = set(df[source_id_column])
+        missing_ids = set(pinyin_overrides).difference(source_ids)
+        if missing_ids:
+            raise ValueError(
+                f"{workbook_path.name} is missing pinyin override IDs: "
+                f"{', '.join(sorted(missing_ids))}"
+            )
+        for source_id, pinyin in pinyin_overrides.items():
+            df.loc[df[source_id_column] == source_id, "Pinyin"] = pinyin
 
     neutral_forms_by_workbook = find_final_neutral_forms_by_workbook()
     own_neutral_forms = neutral_forms_by_workbook[workbook_name]

@@ -1,5 +1,59 @@
 from pinyin_normalization import export_workbook
 
 
+BOYA_PINYIN_OVERRIDES = {
+    "Boya20401": "gè xìng",
+    "Boya20402": "hé cháng",
+    "Boya20403": "xiāng chǔ",
+    "Boya20404": "tóng bāo",
+    "Boya20405": "shōu yǎng",
+    "Boya20407": "chǒng wù",
+    "Boya20408": "cóng xiǎo",
+    "Boya20409": "quán lì yǐ fù",
+    "Boya20410": "è zuò jù",
+    "Boya20411": "shuǎ nòng",
+    "Boya20412": "xīn xū",
+    "Boya20413": "mǎn huái",
+    "Boya20414": "qiàn jiù",
+    "Boya20415": "fǔ wèi",
+    "Boya20417": "tuì suō",
+    "Boya20418": "lěng mò",
+    "Boya20419": "wēi ruò",
+    "Boya20420": "wán shuǎ",
+    "Boya20421": "dòu nong",
+    "Boya20422": "jìn kuàng",
+    "Boya20423": "wèi yǎng",
+    "Boya20424": "yòu nián",
+    "Boya20425": "nèi zài",
+    "Boya20426": "màn màn",
+    "Boya20427": "péi bàn",
+    "Boya20428": "níng jìng",
+    "Boya20429": "guān qiè",
+    "Boya20430": "níng shén",
+    "Boya20431": "shū xiě",
+    "Boya20432": "yǎn shén",
+    "Boya20433": "níng shì",
+    "Boya20434": "shuāng móu",
+    "Boya20436": "áo yè",
+    "Boya20438": "shān pō",
+    "Boya20439": "qīng lǎng",
+    "Boya20440": "rù shuì",
+    "Boya20442": "cēn cī",
+    "Boya20443": "zhuī zōng",
+    "Boya20444": "chán rào",
+    "Boya20445": "móu zi",
+    "Boya20446": "gōu tōng",
+    "Boya20447": "tōng xiǎo",
+    "Boya20448": "zhī tǐ",
+    "Boya20449": "chuán dì",
+    "Boya20450": "xùn xī",
+}
+
+
 if __name__ == "__main__":
-    export_workbook("b Boya.xlsx", "ID", "boya.csv")
+    export_workbook(
+        "b Boya.xlsx",
+        "ID",
+        "boya.csv",
+        pinyin_overrides=BOYA_PINYIN_OVERRIDES,
+    )
