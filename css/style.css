@@ -1726,6 +1726,24 @@ th:last-child {
   transition: none;
 }
 
+.review-mode[data-page="boya"] .entry {
+  padding-top: 1.125rem;
+  padding-bottom: 1.125rem;
+  font-size: 1.5em;
+}
+
+.review-mode[data-page="boya"] .word-select {
+  font-size: 3rem;
+}
+
+.review-mode[data-page="boya"] .entry-actions .copy-action,
+.review-mode[data-page="boya"] .entry-actions .sentence-action,
+.review-mode[data-page="boya"] .entry-actions .entry-actions-divider,
+.review-mode[data-page="boya"] .entry-actions .known-entry,
+.review-mode[data-page="boya"] .entry .sentence-helper {
+  display: none;
+}
+
 .entry-actions {
   position: absolute;
   top: 1.25rem;

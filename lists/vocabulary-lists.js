@@ -159,6 +159,7 @@ function startVocabularyPage() {
   const savedFilter = document.querySelector("#saved-filter");
   const pinyinToggle = document.querySelector("#pinyin-toggle");
   const onlyPinyinToggle = document.querySelector("#only-pinyin-toggle");
+  const reviewModeToggle = document.querySelector("#review-mode-toggle");
   const knownFilter = document.querySelector("#known-filter");
   const levelFilter = document.querySelector("#level-filter");
   const chapterFilter = document.querySelector("#chapter-filter");
@@ -980,10 +981,12 @@ function startVocabularyPage() {
       }
 
       const individualCopyButton = createCopyButton(entry.word);
+      if (page === "boya") individualCopyButton.classList.add("copy-action");
       entryActions.append(individualCopyButton);
 
       const sentenceAction = createSentenceAction(entry.word, supabaseClient);
       const { button: sentenceButton, helper: sentenceHelper } = sentenceAction;
+      if (page === "boya") sentenceButton.classList.add("sentence-action");
       entryActions.append(sentenceButton);
 
       if (stateSavedToggle) {
@@ -1119,6 +1122,28 @@ function startVocabularyPage() {
       }
       pinyinToggle.disabled = onlyPinyinToggle.checked;
       document.body.classList.toggle("only-pinyin", onlyPinyinToggle.checked);
+    });
+  }
+  if (reviewModeToggle && onlyPinyinToggle) {
+    let previousPinyinFilters = null;
+    reviewModeToggle.addEventListener("change", () => {
+      if (reviewModeToggle.checked) {
+        previousPinyinFilters = {
+          pinyin: pinyinToggle.checked,
+          onlyPinyin: onlyPinyinToggle.checked
+        };
+        pinyinToggle.checked = true;
+        onlyPinyinToggle.checked = true;
+      } else if (previousPinyinFilters) {
+        pinyinToggle.checked = previousPinyinFilters.pinyin;
+        onlyPinyinToggle.checked = previousPinyinFilters.onlyPinyin;
+        previousPinyinFilters = null;
+      }
+
+      pinyinToggle.disabled = onlyPinyinToggle.checked;
+      document.body.classList.toggle("hide-pinyin", !pinyinToggle.checked);
+      document.body.classList.toggle("only-pinyin", onlyPinyinToggle.checked);
+      document.body.classList.toggle("review-mode", reviewModeToggle.checked);
     });
   }
   async function loadVocabulary() {
