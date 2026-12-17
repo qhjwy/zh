@@ -4258,5 +4258,555 @@
     "Chapter": "5",
     "Number": "47",
     "周": ""
+  },
+  {
+    "w_id": "W035950",
+    "ID": "Boya20501",
+    "Word": "左撇子",
+    "Pinyin": "zuo3 pie3 zi",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "1",
+    "周": ""
+  },
+  {
+    "w_id": "W028463",
+    "ID": "Boya20502",
+    "Word": "天生",
+    "Pinyin": "tian1 sheng1",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "2",
+    "周": ""
+  },
+  {
+    "w_id": "W185874",
+    "ID": "Boya20503",
+    "Word": "门柄",
+    "Pinyin": "men2 bing3",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "3",
+    "周": ""
+  },
+  {
+    "w_id": "W045392",
+    "ID": "Boya20504",
+    "Word": "拉链",
+    "Pinyin": "la1 lian4",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "4",
+    "周": ""
+  },
+  {
+    "w_id": "W083441",
+    "ID": "Boya20505",
+    "Word": "纽扣",
+    "Pinyin": "niu3 kou4",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "5",
+    "周": ""
+  },
+  {
+    "w_id": "W044342",
+    "ID": "Boya20506",
+    "Word": "扳",
+    "Pinyin": "ban1",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "6",
+    "周": ""
+  },
+  {
+    "w_id": "W046801",
+    "ID": "Boya20507",
+    "Word": "排挡",
+    "Pinyin": "pai2 dang3",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "7",
+    "周": ""
+  },
+  {
+    "w_id": "W014487",
+    "ID": "Boya20508",
+    "Word": "剪刀",
+    "Pinyin": "jian3 dao1",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "8",
+    "周": ""
+  },
+  {
+    "w_id": "W099933",
+    "ID": "Boya20509",
+    "Word": "诸如此类",
+    "Pinyin": "zhu1 ru2 ci3 lei4",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "9",
+    "周": ""
+  },
+  {
+    "w_id": "W019268",
+    "ID": "Boya20510",
+    "Word": "吃力",
+    "Pinyin": "chi1 li4",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "10",
+    "周": ""
+  },
+  {
+    "w_id": "W039817",
+    "ID": "Boya20511",
+    "Word": "微不足道",
+    "Pinyin": "wei1 bu4 zu2 dao4",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "11",
+    "周": ""
+  },
+  {
+    "w_id": "W025103",
+    "ID": "Boya20512",
+    "Word": "附",
+    "Pinyin": "fu4",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "12",
+    "周": ""
+  },
+  {
+    "w_id": "W032140",
+    "ID": "Boya20513",
+    "Word": "客观",
+    "Pinyin": "ke4 guan1",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "13",
+    "周": ""
+  },
+  {
+    "w_id": "W037987",
+    "ID": "Boya20514",
+    "Word": "厂商",
+    "Pinyin": "chang3 shang1",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "14",
+    "周": ""
+  },
+  {
+    "w_id": "W100341",
+    "ID": "Boya20515",
+    "Word": "譬如",
+    "Pinyin": "pi4 ru2",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "15",
+    "周": ""
+  },
+  {
+    "w_id": "W000562",
+    "ID": "Boya20516",
+    "Word": "一度",
+    "Pinyin": "yi1 du4",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "16",
+    "周": ""
+  },
+  {
+    "w_id": "W023048",
+    "ID": "Boya20517",
+    "Word": "器械",
+    "Pinyin": "qi4 xie4",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "17",
+    "周": ""
+  },
+  {
+    "w_id": "W116545",
+    "ID": "Boya20518",
+    "Word": "颇",
+    "Pinyin": "po1",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "18",
+    "周": ""
+  },
+  {
+    "w_id": "W059620",
+    "ID": "Boya20519",
+    "Word": "步枪",
+    "Pinyin": "bu4 qiang1",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "19",
+    "周": ""
+  },
+  {
+    "w_id": "W026454",
+    "ID": "Boya20520",
+    "Word": "垒球",
+    "Pinyin": "lei3 qiu2",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "20",
+    "周": ""
+  },
+  {
+    "w_id": "W120105",
+    "ID": "Boya20521",
+    "Word": "鱼竿",
+    "Pinyin": "yu2 gan1",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "21",
+    "周": ""
+  },
+  {
+    "w_id": "W110533",
+    "ID": "Boya20522",
+    "Word": "镰刀",
+    "Pinyin": "lian2 dao1",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "22",
+    "周": ""
+  },
+  {
+    "w_id": "W012511",
+    "ID": "Boya20523",
+    "Word": "冰箱",
+    "Pinyin": "bing1 xiang1",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "23",
+    "周": ""
+  },
+  {
+    "w_id": "W094278",
+    "ID": "Boya20524",
+    "Word": "萨克斯管",
+    "Pinyin": "sa4 ke4 si1 guan3",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "24",
+    "周": ""
+  },
+  {
+    "w_id": "W099931",
+    "ID": "Boya20525",
+    "Word": "诸多",
+    "Pinyin": "zhu1 duo1",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "25",
+    "周": ""
+  },
+  {
+    "w_id": "W105140",
+    "ID": "Boya20526",
+    "Word": "迫使",
+    "Pinyin": "po4 shi3",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "26",
+    "周": ""
+  },
+  {
+    "w_id": "W041612",
+    "ID": "Boya20527",
+    "Word": "情愿",
+    "Pinyin": "qing2 yuan4",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "27",
+    "周": ""
+  },
+  {
+    "w_id": "W018471",
+    "ID": "Boya20528",
+    "Word": "口吃",
+    "Pinyin": "kou3 chi1",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "28",
+    "周": ""
+  },
+  {
+    "w_id": "W002691",
+    "ID": "Boya20529",
+    "Word": "不知所措",
+    "Pinyin": "bu4 zhi1 suo3 cuo4",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "29",
+    "周": ""
+  },
+  {
+    "w_id": "W032429",
+    "ID": "Boya20530",
+    "Word": "家长",
+    "Pinyin": "jia1 zhang3",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "30",
+    "周": ""
+  },
+  {
+    "w_id": "W009812",
+    "ID": "Boya20531",
+    "Word": "倾向",
+    "Pinyin": "qing1 xiang4",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "31",
+    "周": ""
+  },
+  {
+    "w_id": "W013096",
+    "ID": "Boya20532",
+    "Word": "出色",
+    "Pinyin": "chu1 se4",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "32",
+    "周": ""
+  },
+  {
+    "w_id": "W107187",
+    "ID": "Boya20533",
+    "Word": "遗传",
+    "Pinyin": "yi2 chuan2",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "33",
+    "周": ""
+  },
+  {
+    "w_id": "W185875",
+    "ID": "Boya20534",
+    "Word": "尚无定论",
+    "Pinyin": "shang4 wu2 ding4 lun4",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "34",
+    "周": ""
+  },
+  {
+    "w_id": "W185876",
+    "ID": "Boya20535",
+    "Word": "婴孩儿",
+    "Pinyin": "ying1 hai2 e2r",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "35",
+    "周": ""
+  },
+  {
+    "w_id": "W106429",
+    "ID": "Boya20536",
+    "Word": "运用自如",
+    "Pinyin": "yun4 yong4 zi4 ru2",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "36",
+    "周": ""
+  },
+  {
+    "w_id": "W031930",
+    "ID": "Boya20537",
+    "Word": "定型",
+    "Pinyin": "ding4 xing2",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "37",
+    "周": ""
+  },
+  {
+    "w_id": "W102523",
+    "ID": "Boya20538",
+    "Word": "起码",
+    "Pinyin": "qi3 ma3",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "38",
+    "周": ""
+  },
+  {
+    "w_id": "W088620",
+    "ID": "Boya20539",
+    "Word": "背景",
+    "Pinyin": "bei4 jing3",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "39",
+    "周": ""
+  },
+  {
+    "w_id": "W107679",
+    "ID": "Boya20540",
+    "Word": "部落",
+    "Pinyin": "bu4 luo4",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "40",
+    "周": ""
+  },
+  {
+    "w_id": "W023790",
+    "ID": "Boya20541",
+    "Word": "固执",
+    "Pinyin": "gu4 zhi",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "41",
+    "周": ""
+  },
+  {
+    "w_id": "W043179",
+    "ID": "Boya20542",
+    "Word": "戒指",
+    "Pinyin": "jie4 zhi",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "42",
+    "周": ""
+  },
+  {
+    "w_id": "W107564",
+    "ID": "Boya20543",
+    "Word": "邪恶",
+    "Pinyin": "xie2 e4",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "43",
+    "周": ""
+  },
+  {
+    "w_id": "W059052",
+    "ID": "Boya20544",
+    "Word": "欲念",
+    "Pinyin": "yu4 nian4",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "44",
+    "周": ""
+  },
+  {
+    "w_id": "W081486",
+    "ID": "Boya20545",
+    "Word": "笨拙",
+    "Pinyin": "ben4 zhuo1",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "45",
+    "周": ""
+  },
+  {
+    "w_id": "W087152",
+    "ID": "Boya20546",
+    "Word": "老练",
+    "Pinyin": "lao3 lian4",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "46",
+    "周": ""
+  },
+  {
+    "w_id": "W185877",
+    "ID": "Boya20547",
+    "Word": "名声扫地",
+    "Pinyin": "ming2 sheng1 sao3 di4",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "47",
+    "周": ""
+  },
+  {
+    "w_id": "W008607",
+    "ID": "Boya20548",
+    "Word": "倒霉",
+    "Pinyin": "dao3 mei2",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "48",
+    "周": ""
+  },
+  {
+    "w_id": "W081836",
+    "ID": "Boya20549",
+    "Word": "算命",
+    "Pinyin": "suan4 ming4",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "49",
+    "周": ""
+  },
+  {
+    "w_id": "W017148",
+    "ID": "Boya20550",
+    "Word": "占卜",
+    "Pinyin": "zhan1 bu3",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "50",
+    "周": ""
+  },
+  {
+    "w_id": "W088305",
+    "ID": "Boya20551",
+    "Word": "肌肉",
+    "Pinyin": "ji1 rou4",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "51",
+    "周": ""
+  },
+  {
+    "w_id": "W039250",
+    "ID": "Boya20552",
+    "Word": "征服",
+    "Pinyin": "zheng1 fu2",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "52",
+    "周": ""
+  },
+  {
+    "w_id": "W033214",
+    "ID": "Boya20553",
+    "Word": "宝剑",
+    "Pinyin": "bao3 jian4",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "53",
+    "周": ""
+  },
+  {
+    "w_id": "W116390",
+    "ID": "Boya20554",
+    "Word": "顺当",
+    "Pinyin": "shun4 dang",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "54",
+    "周": ""
+  },
+  {
+    "w_id": "W007600",
+    "ID": "Boya20555",
+    "Word": "来临",
+    "Pinyin": "lai2 lin2",
+    "Book": "Boya 2",
+    "Chapter": "5",
+    "Number": "55",
+    "周": ""
   }
 ]
